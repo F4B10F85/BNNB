@@ -1,0 +1,79 @@
+:root {
+
+    /* ---------- FONT ---------- */
+
+    --font-family: "Ebrima", sans-serif;
+
+    /* ---------- COLORS ---------- */
+
+    --color-primary: #3F6E68;
+
+    --color-secondary: #E6DED3;
+
+    --color-background: #F8F8F8;
+
+    --color-surface: #FFFFFF;
+
+    --color-text: #2B2B2B;
+
+    --color-border: #D9D9D9;
+
+    --color-success: #4CAF50;
+
+    --color-warning: #F0A500;
+
+    --color-danger: #D9534F;
+
+    /* ---------- LAYOUT ---------- */
+
+    --sidebar-width: 260px;
+
+    --header-height: 70px;
+
+    --border-radius: 8px;
+
+    --shadow:
+
+        0 4px 12px rgba(0,0,0,.08);
+
+}
+
+
+*{
+
+    margin:0;
+
+    padding:0;
+
+    box-sizing:border-box;
+
+}
+
+html{
+
+    height:100%;
+
+}
+
+body{
+
+    height:100%;
+
+    font-family:var(--font-family);
+
+    background:var(--color-background);
+
+    color:var(--color-text);
+
+    
+
+}
+
+#app{
+
+    width:100%;
+
+    min-height:100vh;
+
+}
+
