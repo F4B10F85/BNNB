@@ -6,56 +6,644 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>BN - Nail & Beauty</title>
+    <meta name="theme-color" content="#f8f1ef">
 
-    <!-- CSS -->
+    <title>BN - Nail & Beauty | Gestionale</title>
+
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/sidebar.css">
+    <link rel="stylesheet" href="css/calendar.css">
     <link rel="stylesheet" href="css/responsive.css">
 
-    <!-- JavaScript -->
     <script src="js/app.js" defer></script>
 </head>
 
 <body>
 
-    <!-- SIDEBAR -->
-    <aside class="sidebar">
+    <div class="app-layout">
 
-        <div class="brand">
-            <div class="brand-name">Benedetta Nolli</div>
-            <div class="brand-subtitle">Nail & Beauty</div>
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+
+            <a href="#" class="brand">
+                <span class="brand-name">BN</span>
+                <span class="brand-subtitle">NAIL & BEAUTY</span>
+            </a>
+
+            <nav class="navigation">
+
+                <a href="#" class="nav-link active" data-page="dashboard">
+                    <span class="nav-icon">▦</span>
+                    Dashboard
+                </a>
+
+                <a href="#" class="nav-link" data-page="calendar">
+                    <span class="nav-icon">▣</span>
+                    Calendario
+                </a>
+
+                <a href="#appuntamenti" class="nav-link">
+                    <span class="nav-icon">▤</span>
+                    Appuntamenti
+                </a>
+
+                <a href="#clienti" class="nav-link">
+                    <span class="nav-icon">♙</span>
+                    Clienti
+                </a>
+
+                <a href="#servizi" class="nav-link">
+                    <span class="nav-icon">✧</span>
+                    Servizi
+                </a>
+
+                <a href="#assenze" class="nav-link">
+                    <span class="nav-icon">◷</span>
+                    Assenze e ferie
+                </a>
+
+                <a href="#magazzino" class="nav-link">
+                    <span class="nav-icon">▱</span>
+                    Magazzino
+                </a>
+
+                <a href="#acquisti" class="nav-link">
+                    <span class="nav-icon">♧</span>
+                    Acquisti
+                </a>
+
+                <a href="#statistiche" class="nav-link">
+                    <span class="nav-icon">▥</span>
+                    Statistiche
+                </a>
+
+                <a href="#impostazioni" class="nav-link">
+                    <span class="nav-icon">⚙</span>
+                    Impostazioni
+                </a>
+
+            </nav>
+
+            <div class="sidebar-bottom">
+
+                <div class="profile-card">
+                    <div class="profile-avatar">BN</div>
+
+                    <div class="profile-info">
+                        <strong>BN Nail & Beauty</strong>
+                        <span>Titolare</span>
+                    </div>
+
+                    <span class="profile-arrow">⌃</span>
+                </div>
+
+                <button class="logout-button" type="button">
+                    ↪ Esci
+                </button>
+
+            </div>
+
+        </aside>
+
+
+        
+        <!-- CONTENUTO PRINCIPALE -->
+        <main class="main-content">
+
+            <!-- =====================================
+                DASHBOARD INIZIALE
+            ====================================== -->
+
+            <section class="page-section dashboard-page active" id="dashboard-page">
+
+                <div class="dashboard-overlay">
+
+                    <div class="dashboard-welcome">
+
+                        <!--<span class="dashboard-eyebrow">BN NAIL & BEAUTY</span>-->
+
+                        <h1>Benvenuta</h1>
+
+                        <p>
+                            Il tuo spazio di lavoro, organizzato con cura.
+                        </p>
+                        
+                        <button class="primary-button" id="dashboard-calendar-button">
+                            Apri calendario
+                            <span>→</span>
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- =====================================
+                CALENDARIO
+            ====================================== -->
+
+            <section class="page-section calendar-page" id="calendar-page">
+
+                <!-- HEADER -->
+
+                <header class="topbar">
+
+                    <div>
+                        <h1>Calendario</h1>
+                        <p>Gestisci gli appuntamenti del tuo centro</p>
+                    </div>
+
+                    <div class="topbar-right">
+
+                        <div class="center-status">
+                            <span class="status-dot"></span>
+                            Centro BN Nail & Beauty
+                        </div>
+
+                        <button class="notification-button" type="button"
+                            aria-label="Notifiche">
+                            ♧
+                            <span class="notification-count">3</span>
+                        </button>
+
+                        <div class="user-profile">
+                            <div class="user-avatar">BN</div>
+
+                            <div>
+                                <strong>Benedetta N.</strong>
+                                <span>Titolare</span>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </header>
+
+
+                <!-- CALENDAR TOOLBAR -->
+
+                <section class="calendar-toolbar">
+
+                    <div class="view-switcher">
+
+                        <button class="view-button" data-view="day">Giorno</button>
+                        <button class="view-button active" data-view="week">Settimana</button>
+                        <button class="view-button" data-view="month">Mese</button>
+                        <button class="view-button" data-view="list">Lista</button>
+
+                    </div>
+
+                    <div class="date-navigation">
+
+                        <button id="previous-period" class="icon-button"
+                            aria-label="Periodo precedente">‹</button>
+
+                        <strong id="period-label"></strong>
+
+                        <button id="next-period" class="icon-button"
+                            aria-label="Periodo successivo">›</button>
+
+                        <button id="today-button" class="today-button">Oggi</button>
+
+                    </div>
+
+                    <div class="toolbar-actions">
+
+                        <select id="operator-filter" class="operator-filter"
+                            aria-label="Filtra operatrice">
+
+                            <option value="all">Tutte le operatrici</option>
+                            <option value="benedetta">Benedetta N.</option>
+                            <option value="sara">Sara M.</option>
+
+                        </select>
+
+                        <button id="new-appointment-button" class="primary-button">
+                            <span>＋</span>
+                            Nuovo appuntamento
+                        </button>
+
+                    </div>
+
+                </section>
+
+
+                <!-- OPERATOR SCHEDULES -->
+
+                <section class="operator-schedules">
+
+                    <!-- BENEDETTA -->
+
+                    <article class="operator-card">
+
+                        <div class="operator-avatar benedetta-avatar">G</div>
+
+                        <div class="operator-details">
+
+                            <h3>Benedetta N. <span>Titolare</span></h3>
+
+                            <div class="operator-hours">
+
+                                <div>
+                                    <span>Mattina</span>
+                                    <strong>09:00 – 13:00</strong>
+                                </div>
+
+                                <div>
+                                    <span>Pausa pranzo</span>
+                                    <strong>13:00 – 14:00</strong>
+                                </div>
+
+                                <div>
+                                    <span>Pomeriggio</span>
+                                    <strong>14:00 – 18:00</strong>
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </article>
+
+
+                    <!-- SARA -->
+
+                    <article class="operator-card">
+
+                        <div class="operator-avatar sara-avatar">S</div>
+
+                        <div class="operator-details">
+
+                            <h3>Sara M. <span>Dipendente</span></h3>
+
+                            <div class="operator-hours">
+
+                                <div>
+                                    <span>Mattina</span>
+                                    <strong>09:00 – 12:30</strong>
+                                </div>
+
+                                <div>
+                                    <span>Pausa pranzo</span>
+                                    <strong>12:30 – 13:30</strong>
+                                </div>
+
+                                <div>
+                                    <span>Pomeriggio</span>
+                                    <strong>13:30 – 17:00</strong>
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </article>
+
+                </section>
+
+
+                <!-- CALENDAR -->
+
+                <section class="calendar-panel">
+
+                    <div class="calendar-grid" id="calendar-grid">
+
+                        <!-- Contenuto generato da JavaScript -->
+
+                    </div>
+
+                </section>
+
+
+                <!-- BOTTOM SUMMARY -->
+
+                <section class="bottom-panels">
+
+                    <div class="summary-panel">
+
+                        <div class="summary-item">
+
+                            <span class="summary-icon pink">▣</span>
+
+                            <div>
+                                <span>Appuntamenti oggi</span>
+                                <strong id="today-total">8</strong>
+                            </div>
+
+                        </div>
+
+
+                        <div class="summary-item">
+
+                            <span class="summary-icon green">✓</span>
+
+                            <div>
+                                <span>Confermati</span>
+                                <strong>6</strong>
+                            </div>
+
+                        </div>
+
+
+                        <div class="summary-item">
+
+                            <span class="summary-icon yellow">◷</span>
+
+                            <div>
+                                <span>In attesa</span>
+                                <strong>2</strong>
+                            </div>
+
+                        </div>
+
+
+                        <div class="summary-item">
+
+                            <span class="summary-icon purple">♙</span>
+
+                            <div>
+                                <span>Operatrici in servizio</span>
+                                <strong>2</strong>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- LEGENDA SERVIZI -->
+
+                    <div class="legend-panel">
+
+                        <h3>Legenda servizi</h3>
+
+                        <div class="legend-items">
+
+                            <span>
+                                <i class="legend-dot manicure"></i>
+                                Manicure
+                            </span>
+
+                            <span>
+                                <i class="legend-dot reconstruction"></i>
+                                Ricostruzione
+                            </span>
+
+                            <span>
+                                <i class="legend-dot pedicure"></i>
+                                Pedicure
+                            </span>
+
+                            <span>
+                                <i class="legend-dot refill"></i>
+                                Ritocco
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+            </section>
+
+        </main>
+
+
+        <!-- =====================================
+            MODALE NUOVO APPUNTAMENTO
+        ====================================== -->
+
+        <div class="modal-overlay" id="appointment-modal" aria-hidden="true">
+
+            <div class="appointment-modal">
+
+                <div class="modal-header">
+
+                    <div>
+                        <h2>Nuovo appuntamento</h2>
+                        <p>Inserisci i dati della prenotazione</p>
+                    </div>
+
+                    <button type="button" class="modal-close"
+                        id="close-modal" aria-label="Chiudi">×</button>
+
+                </div>
+
+
+                <form id="appointment-form">
+
+                    <label>
+                        Cliente
+                        <input type="text" id="customer-name"
+                            placeholder="Nome e cognome" required>
+                    </label>
+
+
+                    <label>
+                        Servizio
+
+                        <select id="service-name" required>
+
+                            <option value="">Seleziona un servizio</option>
+
+                            <option value="Manicure" data-duration="60">
+                                Manicure
+                            </option>
+
+                            <option value="Ricostruzione unghie" data-duration="90">
+                                Ricostruzione unghie
+                            </option>
+
+                            <option value="Pedicure" data-duration="60">
+                                Pedicure
+                            </option>
+
+                            <option value="Ritocco gel" data-duration="60">
+                                Ritocco gel
+                            </option>
+
+                        </select>
+
+                    </label>
+
+
+                    <div class="form-row">
+
+                        <label>
+                            Data
+                            <input type="date" id="appointment-date" required>
+                        </label>
+
+                        <label>
+                            Ora
+                            <input type="time" id="appointment-time"
+                                min="09:00" max="18:00" required>
+                        </label>
+
+                    </div>
+
+
+                    <div class="form-row">
+
+                        <label>
+                            Durata
+
+                            <select id="appointment-duration">
+
+                                <option value="30">30 minuti</option>
+                                <option value="60" selected>1 ora</option>
+                                <option value="90">1 ora e 30</option>
+                                <option value="120">2 ore</option>
+
+                            </select>
+
+                        </label>
+
+
+                        <label>
+                            Operatrice
+
+                            <select id="appointment-operator">
+
+                                <option value="">Da assegnare</option>
+                                <option value="benedetta">Benedetta N.</option>
+                                <option value="sara">Sara M.</option>
+
+                            </select>
+
+                        </label>
+
+                    </div>
+
+
+                    <label>
+                        Note
+
+                        <textarea id="appointment-notes"
+                            placeholder="Eventuali informazioni aggiuntive"></textarea>
+                    </label>
+
+
+                    <div class="modal-actions">
+
+                        <button type="button" class="secondary-button"
+                            id="cancel-modal">
+                            Annulla
+                        </button>
+
+                        <button type="submit" class="primary-button">
+                            Salva appuntamento
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+</div>
+
+
+    </div>
+
+
+    <!-- NEW APPOINTMENT MODAL -->
+    <div class="modal-overlay" id="appointment-modal" aria-hidden="true">
+
+        <div class="appointment-modal">
+
+            <div class="modal-header">
+                <div>
+                    <h2>Nuovo appuntamento</h2>
+                    <p>Inserisci i dati della prenotazione</p>
+                </div>
+
+                <button type="button" class="modal-close"
+                    id="close-modal" aria-label="Chiudi">×</button>
+            </div>
+
+            <form id="appointment-form">
+
+                <label>
+                    Cliente
+                    <input type="text" id="customer-name"
+                        placeholder="Nome e cognome" required>
+                </label>
+
+                <label>
+                    Servizio
+                    <select id="service-name" required>
+                        <option value="">Seleziona un servizio</option>
+                        <option value="Manicure" data-duration="60">Manicure</option>
+                        <option value="Ricostruzione unghie" data-duration="90">
+                            Ricostruzione unghie
+                        </option>
+                        <option value="Pedicure" data-duration="60">Pedicure</option>
+                        <option value="Ritocco gel" data-duration="60">Ritocco gel</option>
+                    </select>
+                </label>
+
+                <div class="form-row">
+
+                    <label>
+                        Data
+                        <input type="date" id="appointment-date" required>
+                    </label>
+
+                    <label>
+                        Ora
+                        <input type="time" id="appointment-time"
+                            min="09:00" max="18:00" required>
+                    </label>
+
+                </div>
+
+                <div class="form-row">
+
+                    <label>
+                        Durata
+                        <select id="appointment-duration">
+                            <option value="30">30 minuti</option>
+                            <option value="60" selected>1 ora</option>
+                            <option value="90">1 ora e 30</option>
+                            <option value="120">2 ore</option>
+                        </select>
+                    </label>
+
+                    <label>
+                        Operatrice
+                        <select id="appointment-operator">
+                            <option value="">Da assegnare</option>
+                            <option value="benedetta">Benedetta N.</option>
+                            <option value="sara">Sara M.</option>
+                        </select>
+                    </label>
+
+                </div>
+
+                <label>
+                    Note
+                    <textarea id="appointment-notes"
+                        placeholder="Eventuali informazioni aggiuntive"></textarea>
+                </label>
+
+                <div class="modal-actions">
+                    <button type="button" class="secondary-button"
+                        id="cancel-modal">Annulla</button>
+
+                    <button type="submit" class="primary-button">
+                        Salva appuntamento
+                    </button>
+                </div>
+
+            </form>
+
         </div>
 
-        <div class="sidebar-divider"></div>
-
-        <nav class="navigation">
-
-            <a href="#prenotazioni" class="active">
-                Prenotazioni
-            </a>
-
-            <a href="#calendario">
-                Calendario
-            </a>
-
-            <a href="#magazzino">
-                Magazzino
-            </a>
-
-            <a href="#acquisti">
-                Acquisti
-            </a>
-
-        </nav>
-
-    </aside>
-
-
-    <!-- CONTENUTO PRINCIPALE -->
-    <main class="home-page">
-
-    </main>
+    </div>
 
 </body>
 </html>

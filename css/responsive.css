@@ -1,25 +1,300 @@
 
-/* =====================================
-   TABLET E SMARTPHONE
-===================================== */
+@media (max-width: 1250px) {
+
+    .main-content {
+        padding: 22px 18px;
+    }
+
+    .calendar-toolbar {
+        align-items: flex-start;
+    }
+
+    .operator-schedules {
+        grid-template-columns: 1fr;
+    }
+
+    .bottom-panels {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+@media (max-width: 850px) {
+
+    :root {
+        --sidebar-width: 76px;
+    }
+
+    .sidebar {
+        padding: 20px 9px 12px;
+    }
+
+    .brand {
+        padding-bottom: 30px;
+    }
+
+    .brand-name {
+        font-size: 34px;
+    }
+
+    .brand-subtitle,
+    .nav-link:not(.active) {
+        font-size: 0;
+    }
+
+    .nav-link {
+        justify-content: center;
+        padding: 0;
+        gap: 0;
+    }
+
+    .nav-icon {
+        font-size: 21px;
+    }
+
+    .profile-info,
+    .profile-arrow,
+    .logout-button {
+        display: none;
+    }
+
+    .profile-card {
+        justify-content: center;
+        padding: 8px 0;
+    }
+
+    .topbar-right {
+        gap: 10px;
+    }
+
+    .center-status {
+        display: none;
+    }
+
+}
 
 @media (max-width: 600px) {
 
     :root {
-        --sidebar-width: 210px;
+        --sidebar-width: 0px;
     }
 
     .sidebar {
-        padding: 22px 14px;
+        position: static;
+        width: 100%;
+        height: auto;
+        padding: 10px 12px;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+        align-items: flex-start;
+        padding: 0 0 12px 3px;
     }
 
     .brand-name {
-        font-size: 25px;
+        font-size: 30px;
     }
 
-    .navigation a {
-        font-size: 14px;
-        min-height: 48px;
+    .brand-subtitle {
+        display: block;
+        font-size: 8px;
+    }
+
+    .navigation {
+        flex-direction: row;
+        overflow-x: auto;
+        gap: 5px;
+        padding-bottom: 3px;
+    }
+
+    .nav-link,
+    .nav-link:not(.active) {
+        flex: 0 0 auto;
+        min-height: 38px;
+        padding: 0 10px;
+        border-left: 0;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+
+    .nav-icon {
+        display: none;
+    }
+
+    .sidebar-bottom {
+        display: none;
+    }
+
+    .main-content {
+        margin-left: 0;
+        padding: 19px 12px 25px;
+    }
+
+    .topbar {
+        align-items: flex-start;
+        margin-bottom: 19px;
+    }
+
+    .topbar h1 {
+        font-size: 28px;
+    }
+
+    .topbar p {
+        font-size: 11px;
+    }
+
+    .user-profile {
+        display: none;
+    }
+
+    .calendar-toolbar {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .view-switcher {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    .view-button {
+        padding: 0 5px;
+        font-size: 11px;
+    }
+
+    .date-navigation {
+        justify-content: space-between;
+    }
+
+    .date-navigation strong {
+        min-width: 0;
+        font-size: 15px;
+    }
+
+    .toolbar-actions {
+        display: grid;
+        grid-template-columns: 1fr 1.4fr;
+    }
+
+    .operator-filter,
+    .toolbar-actions .primary-button {
+        width: 100%;
+        max-width: none;
+        font-size: 11px;
+        padding: 0 8px;
+    }
+
+    .operator-card {
+        padding: 12px 9px;
+        gap: 9px;
+    }
+
+    .operator-avatar {
+        flex-basis: 39px;
+        width: 39px;
+        height: 39px;
+    }
+
+    .operator-hours div {
+        padding: 0 5px;
+    }
+
+    .operator-hours span,
+    .operator-hours strong {
+        font-size: 8px;
+    }
+
+    .operator-details h3 {
+        font-size: 12px;
+    }
+
+    .summary-panel {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px 8px;
+    }
+
+    .summary-item > div span {
+        font-size: 9px;
+    }
+
+    .summary-item > div strong {
+        font-size: 18px;
+    }
+
+    .legend-items {
+        gap: 10px;
+    }
+
+    .calendar-panel {
+        overflow-x: auto;
+    }
+
+    .calendar-grid.mobile-day {
+        min-width: 0;
+        grid-template-columns: 52px minmax(0, 1fr);
+    }
+
+    .calendar-grid.mobile-day .day-heading {
+        display: flex;
+    }
+
+    .calendar-grid.mobile-day .day-column {
+        display: none;
+    }
+
+    .calendar-grid.mobile-day .day-column.mobile-active {
+        display: block;
+    }
+
+    .calendar-grid.mobile-day .calendar-corner {
+        display: flex;
+    }
+
+    .calendar-grid.mobile-day .time-column {
+        display: block;
+    }
+
+    .calendar-grid.mobile-day .day-body {
+        height: 600px;
+    }
+
+    .month-view {
+        min-width: 650px;
+    }
+
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+
+    .appointment-modal {
+        padding: 19px;
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .dashboard-page {
+        min-height: calc(100dvh - 150px);
+        margin: -19px -12px -25px;
+
+        background-position: center;
+    }
+
+    .dashboard-overlay {
+        padding: 30px 22px;
+    }
+
+    .dashboard-welcome h1 {
+        font-size: 42px;
+    }
+
+    .dashboard-welcome p {
+        font-size: 13px;
     }
 
 }

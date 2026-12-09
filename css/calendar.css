@@ -1,0 +1,373 @@
+
+.calendar-panel {
+    overflow: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+}
+
+.calendar-grid {
+    display: grid;
+    grid-template-columns: 60px repeat(6, minmax(120px, 1fr));
+    min-width: 850px;
+}
+
+.time-column,
+.day-column {
+    min-width: 0;
+}
+
+.calendar-corner,
+.day-heading {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    height: 65px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fffaf8;
+    border-bottom: 1px solid var(--border);
+}
+
+.calendar-corner {
+    color: var(--text-soft);
+    font-size: 11px;
+}
+
+.day-heading {
+    flex-direction: column;
+    gap: 4px;
+    border-left: 1px solid var(--border);
+}
+
+.day-heading strong {
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.day-heading span {
+    font-family: "Ebrima", "Segoe UI", sans-serif;
+    font-size: 18px;
+}
+
+.day-heading.today {
+    background: #fbebed;
+    color: var(--primary-dark);
+}
+
+.time-slot {
+    height: 60px;
+    display: flex;
+    justify-content: center;
+    padding-top: 7px;
+    color: var(--text-soft);
+    font-size: 11px;
+    border-bottom: 1px solid #f1e9e6;
+}
+
+.day-body {
+    position: relative;
+    height: 600px;
+    border-left: 1px solid var(--border);
+
+    background-image:
+        repeating-linear-gradient(
+            to bottom,
+            transparent 0,
+            transparent 59px,
+            #f1e9e6 59px,
+            #f1e9e6 60px
+        );
+}
+
+.appointment {
+    position: absolute;
+    left: 5px;
+    right: 5px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+
+    padding: 8px 8px 6px 10px;
+    overflow: hidden;
+
+    border: 1px solid transparent;
+    border-left-width: 3px;
+    border-radius: 7px;
+
+    color: #493536;
+    cursor: grab;
+    font-size: 10px;
+    line-height: 1.3;
+    text-align: left;
+}
+
+.appointment:active {
+    cursor: grabbing;
+}
+
+.appointment strong {
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.appointment span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.appointment small {
+    color: #795e5f;
+    font-size: 9px;
+}
+
+.appointment.manicure {
+    background: #f8e2e6;
+    border-color: #efc3cd;
+    border-left-color: #d77c90;
+}
+
+.appointment.reconstruction {
+    background: #eee4f5;
+    border-color: #d9c4e8;
+    border-left-color: #a47bc0;
+}
+
+.appointment.pedicure {
+    background: #e6eee1;
+    border-color: #cfdfc7;
+    border-left-color: #88aa79;
+}
+
+.appointment.refill {
+    background: #fbefd5;
+    border-color: #f1dfb6;
+    border-left-color: #d8ad4c;
+}
+
+.lunch-break {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: repeating-linear-gradient(
+        135deg,
+        #f7eeea,
+        #f7eeea 5px,
+        #f1e6e2 5px,
+        #f1e6e2 8px
+    );
+    border-top: 1px solid #e8dcd7;
+    border-bottom: 1px solid #e8dcd7;
+    color: #8c756d;
+    font-size: 10px;
+    pointer-events: none;
+}
+
+.day-column.drag-over .day-body {
+    background-color: #fff7f8;
+}
+
+/* VISTA LISTA */
+
+.list-view {
+    min-width: 0;
+    padding: 12px;
+}
+
+.list-appointment {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px;
+    border-bottom: 1px solid var(--border);
+}
+
+.list-appointment:last-child {
+    border-bottom: 0;
+}
+
+.list-appointment strong,
+.list-appointment span {
+    display: block;
+}
+
+.list-appointment strong {
+    font-size: 12px;
+}
+
+.list-appointment span {
+    margin-top: 4px;
+    color: var(--text-soft);
+    font-size: 11px;
+}
+
+/* VISTA MESE */
+
+.month-view {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    min-width: 700px;
+}
+
+.month-day {
+    min-height: 105px;
+    padding: 8px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+}
+
+.month-day.today {
+    background: #fff3f4;
+}
+
+.month-day-number {
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.month-event {
+    margin-top: 4px;
+    padding: 4px 5px;
+    border-radius: 4px;
+    font-size: 9px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.month-event.manicure {
+    background: #f8e2e6;
+}
+
+.month-event.reconstruction {
+    background: #eee4f5;
+}
+
+.month-event.pedicure {
+    background: #e6eee1;
+}
+
+.month-event.refill {
+    background: #fbefd5;
+}
+
+/* FINE VISTE CALENDARIO */
+
+/* MODALE */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(48, 34, 34, 0.35);
+    backdrop-filter: blur(3px);
+}
+
+.modal-overlay.open {
+    display: flex;
+}
+
+.appointment-modal {
+    width: min(100%, 520px);
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 25px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 15px 60px rgba(50, 30, 30, 0.16);
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 22px;
+}
+
+.modal-header h2 {
+    font-family: "Ebrima", "Segoe UI", sans-serif;
+    font-size: 23px;
+    font-weight: 400;
+}
+
+.modal-header p {
+    margin-top: 5px;
+    color: var(--text-soft);
+    font-size: 12px;
+}
+
+.modal-close {
+    border: 0;
+    background: transparent;
+    color: var(--text-soft);
+    font-size: 27px;
+}
+
+#appointment-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+#appointment-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--text);
+    font-size: 12px;
+}
+
+#appointment-form input,
+#appointment-form select,
+#appointment-form textarea {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fffdfc;
+    color: var(--text);
+    font-size: 12px;
+}
+
+#appointment-form textarea {
+    min-height: 75px;
+    resize: vertical;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 9px;
+    margin-top: 7px;
+}
+
+.secondary-button {
+    min-height: 42px;
+    padding: 0 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: white;
+    color: var(--text);
+    font-size: 12px;
+}
