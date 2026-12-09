@@ -12,7 +12,7 @@
 
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/sidebar.css">
-    <link rel="stylesheet" href="css/calendar.css">
+    <link rel="stylesheet" href="css/calendar.css">\n    <link rel="stylesheet" href="css/clients.css">
     <link rel="stylesheet" href="css/responsive.css">
 
     <script src="js/app.js" defer></script>
@@ -41,13 +41,8 @@
                     <span class="nav-icon">▣</span>
                     Calendario
                 </a>
-
-                <a href="#appuntamenti" class="nav-link">
-                    <span class="nav-icon">▤</span>
-                    Appuntamenti
-                </a>
-
-                <a href="#clienti" class="nav-link">
+            
+                <a href="#" class="nav-link" data-page="clients">
                     <span class="nav-icon">♙</span>
                     Clienti
                 </a>
@@ -136,6 +131,72 @@
                     </div>
 
                 </div>
+
+            </section>
+
+
+            <!-- =====================================
+                CLIENTI
+            ====================================== -->
+
+            <section class="page-section clients-page" id="clients-page">
+
+                <header class="topbar">
+                    <div>
+                        <h1>Clienti</h1>
+                        <p>Gestisci l'anagrafica delle clienti del centro</p>
+                    </div>
+                    <div class="topbar-right">
+                        <div class="center-status">
+                            <span class="status-dot"></span>
+                            Centro BN Nail &amp; Beauty
+                        </div>
+                    </div>
+                </header>
+
+                <section class="clients-toolbar">
+                    <div class="clients-search">
+                        <span aria-hidden="true">⌕</span>
+                        <input type="search" id="client-search"
+                            placeholder="Cerca per nome, cognome o telefono..."
+                            aria-label="Cerca cliente">
+                    </div>
+                    <button class="primary-button" type="button" id="add-client-button">
+                        <span>＋</span> Nuova cliente
+                    </button>
+                </section>
+
+                <section class="clients-panel">
+                    <div class="clients-panel-heading">
+                        <div>
+                            <h2>Rubrica clienti</h2>
+                            <p id="clients-count">0 clienti registrate</p>
+                        </div>
+                    </div>
+
+                    <div class="clients-table-wrap">
+                        <table class="clients-table">
+                            <thead>
+                                <tr>
+                                    <th>Nome</th>
+                                    <th>Cognome</th>
+                                    <th>Telefono</th>
+                                    <th>Comune</th>
+                                    <th aria-label="Azioni"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="clients-table-body"></tbody>
+                        </table>
+                        <div class="clients-empty" id="clients-empty">
+                            <div class="clients-empty-icon">♙</div>
+                            <h3>Nessuna cliente presente</h3>
+                            <p>Le clienti che aggiungerai compariranno qui.</p>
+                            <button class="secondary-button" type="button" id="empty-add-client">
+                                Aggiungi la prima cliente
+                            </button>
+                        </div>
+                    </div>
+                </section>
 
             </section>
 
@@ -238,7 +299,7 @@
 
                     <article class="operator-card">
 
-                        <div class="operator-avatar benedetta-avatar">G</div>
+                        <div class="operator-avatar benedetta-avatar">B</div>
 
                         <div class="operator-details">
 
@@ -435,11 +496,16 @@
 
                 <form id="appointment-form">
 
-                    <label>
-                        Cliente
-                        <input type="text" id="customer-name"
-                            placeholder="Nome e cognome" required>
-                    </label>
+                    <div class="appointment-customer-field">
+                        <label for="customer-select">Cliente</label>
+                        <div class="appointment-customer-row">
+                            <select id="customer-select" required>
+                                <option value="">Seleziona una cliente</option>
+                            </select>
+                            <button type="button" class="secondary-button"
+                                id="appointment-add-client">＋ Nuova</button>
+                        </div>
+                    </div>
 
 
                     <label>
@@ -550,99 +616,49 @@
     </div>
 
 
-    <!-- NEW APPOINTMENT MODAL -->
-    <div class="modal-overlay" id="appointment-modal" aria-hidden="true">
 
-        <div class="appointment-modal">
 
+    <!-- MODALE NUOVA / MODIFICA CLIENTE -->
+    <div class="modal-overlay" id="client-modal" aria-hidden="true">
+        <div class="appointment-modal client-modal">
             <div class="modal-header">
                 <div>
-                    <h2>Nuovo appuntamento</h2>
-                    <p>Inserisci i dati della prenotazione</p>
+                    <h2 id="client-modal-title">Nuova cliente</h2>
+                    <p>Inserisci i dati principali dell'anagrafica</p>
                 </div>
-
-                <button type="button" class="modal-close"
-                    id="close-modal" aria-label="Chiudi">×</button>
+                <button type="button" class="modal-close" id="close-client-modal"
+                    aria-label="Chiudi">×</button>
             </div>
 
-            <form id="appointment-form">
-
+            <form id="client-form">
                 <label>
-                    Cliente
-                    <input type="text" id="customer-name"
-                        placeholder="Nome e cognome" required>
+                    Nome
+                    <input type="text" id="client-first-name" autocomplete="given-name" required>
                 </label>
-
                 <label>
-                    Servizio
-                    <select id="service-name" required>
-                        <option value="">Seleziona un servizio</option>
-                        <option value="Manicure" data-duration="60">Manicure</option>
-                        <option value="Ricostruzione unghie" data-duration="90">
-                            Ricostruzione unghie
-                        </option>
-                        <option value="Pedicure" data-duration="60">Pedicure</option>
-                        <option value="Ritocco gel" data-duration="60">Ritocco gel</option>
-                    </select>
+                    Cognome
+                    <input type="text" id="client-last-name" autocomplete="family-name" required>
                 </label>
-
-                <div class="form-row">
-
-                    <label>
-                        Data
-                        <input type="date" id="appointment-date" required>
-                    </label>
-
-                    <label>
-                        Ora
-                        <input type="time" id="appointment-time"
-                            min="09:00" max="18:00" required>
-                    </label>
-
-                </div>
-
-                <div class="form-row">
-
-                    <label>
-                        Durata
-                        <select id="appointment-duration">
-                            <option value="30">30 minuti</option>
-                            <option value="60" selected>1 ora</option>
-                            <option value="90">1 ora e 30</option>
-                            <option value="120">2 ore</option>
-                        </select>
-                    </label>
-
-                    <label>
-                        Operatrice
-                        <select id="appointment-operator">
-                            <option value="">Da assegnare</option>
-                            <option value="benedetta">Benedetta N.</option>
-                            <option value="sara">Sara M.</option>
-                        </select>
-                    </label>
-
-                </div>
-
                 <label>
-                    Note
-                    <textarea id="appointment-notes"
-                        placeholder="Eventuali informazioni aggiuntive"></textarea>
+                    Telefono
+                    <input type="tel" id="client-phone" autocomplete="tel"
+                        placeholder="Es. 333 1234567" required>
                 </label>
-
+                <label>
+                    Comune di residenza
+                    <input type="text" id="client-city" autocomplete="address-level2"
+                        placeholder="Es. Milano" required>
+                </label>
                 <div class="modal-actions">
-                    <button type="button" class="secondary-button"
-                        id="cancel-modal">Annulla</button>
-
-                    <button type="submit" class="primary-button">
-                        Salva appuntamento
+                    <button type="button" class="secondary-button" id="cancel-client-modal">
+                        Annulla
+                    </button>
+                    <button type="submit" class="primary-button" id="save-client-button">
+                        Salva cliente
                     </button>
                 </div>
-
             </form>
-
         </div>
-
     </div>
 
 </body>

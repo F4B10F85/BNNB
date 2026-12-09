@@ -31,6 +31,9 @@ let draggedAppointmentId = null;
 ============================================ */
 
 let appointments = [];
+let clients = [];
+let editingClientId = null;
+let returnToAppointmentAfterClientSave = false;
 
 function getMonday(date) {
     const result = new Date(date);
@@ -129,6 +132,7 @@ const cancelModalButton = document.getElementById("cancel-modal");
 
 const serviceSelect = document.getElementById("service-name");
 const durationSelect = document.getElementById("appointment-duration");
+const customerSelect = document.getElementById("customer-select");
 
 /* ============================================
    FORMATTAZIONE DATE
@@ -159,6 +163,7 @@ const navigationLinks = document.querySelectorAll(
 
 const dashboardPage = document.getElementById("dashboard-page");
 const calendarPage = document.getElementById("calendar-page");
+const clientsPage = document.getElementById("clients-page");
 
 const dashboardCalendarButton = document.getElementById(
     "dashboard-calendar-button"
@@ -177,6 +182,11 @@ function showPage(pageName) {
         pageName === "calendar"
     );
 
+    clientsPage.classList.toggle(
+        "active",
+        pageName === "clients"
+    );
+
     navigationLinks.forEach(link => {
 
         link.classList.toggle(
@@ -187,11 +197,11 @@ function showPage(pageName) {
     });
 
     if (pageName === "calendar") {
+        requestAnimationFrame(() => renderCalendar());
+    }
 
-        requestAnimationFrame(() => {
-            renderCalendar();
-        });
-
+    if (pageName === "clients") {
+        renderClients();
     }
 
 }
@@ -822,10 +832,244 @@ operatorSelect.addEventListener("change", () => {
 
 
 /* ============================================
+   ANAGRAFICA CLIENTI
+   Dati dimostrativi in memoria: in seguito
+   saranno sostituiti dai dati Supabase.
+============================================ */
+
+const clientsTableBody = document.getElementById("clients-table-body");
+const clientsEmpty = document.getElementById("clients-empty");
+const clientsCount = document.getElementById("clients-count");
+const clientSearch = document.getElementById("client-search");
+
+const clientModal = document.getElementById("client-modal");
+const clientForm = document.getElementById("client-form");
+const clientModalTitle = document.getElementById("client-modal-title");
+
+function normalizeSearch(value) {
+    return value.trim().toLocaleLowerCase("it-IT");
+}
+
+function renderClients() {
+    const query = normalizeSearch(clientSearch.value);
+
+    const filteredClients = clients
+        .filter(client => {
+            const searchable = [
+                client.firstName,
+                client.lastName,
+                client.phone,
+                client.city
+            ].join(" ").toLocaleLowerCase("it-IT");
+
+            return searchable.includes(query);
+        })
+        .sort((a, b) => {
+            return a.lastName.localeCompare(b.lastName, "it")
+                || a.firstName.localeCompare(b.firstName, "it");
+        });
+
+    clientsTableBody.innerHTML = "";
+    clientsCount.textContent = `${clients.length} ${clients.length === 1 ? "cliente registrata" : "clienti registrate"}`;
+
+    clientsEmpty.hidden = filteredClients.length > 0;
+    clientsEmpty.querySelector("h3").textContent = clients.length === 0
+        ? "Nessuna cliente presente"
+        : "Nessun risultato";
+    clientsEmpty.querySelector("p").textContent = clients.length === 0
+        ? "Le clienti che aggiungerai compariranno qui."
+        : "Prova a modificare i termini della ricerca.";
+    document.getElementById("empty-add-client").hidden = clients.length > 0;
+
+    filteredClients.forEach(client => {
+        const row = document.createElement("tr");
+
+        const values = [
+            client.firstName,
+            client.lastName,
+            client.phone,
+            client.city
+        ];
+
+        values.forEach(value => {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+        });
+
+        const actions = document.createElement("td");
+        actions.className = "client-row-actions";
+
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "client-action-button";
+        editButton.textContent = "Modifica";
+        editButton.addEventListener("click", () => openClientModal(client.id));
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "client-action-button delete";
+        deleteButton.textContent = "Elimina";
+        deleteButton.addEventListener("click", () => deleteClient(client.id));
+
+        actions.append(editButton, deleteButton);
+        row.appendChild(actions);
+        clientsTableBody.appendChild(row);
+    });
+}
+
+function populateAppointmentCustomerSelect(selectedId = "") {
+    customerSelect.innerHTML = '<option value="">Seleziona una cliente</option>';
+
+    [...clients]
+        .sort((a, b) => a.lastName.localeCompare(b.lastName, "it")
+            || a.firstName.localeCompare(b.firstName, "it"))
+        .forEach(client => {
+            const option = document.createElement("option");
+            option.value = client.id;
+            option.textContent = `${client.firstName} ${client.lastName} · ${client.city}`;
+            customerSelect.appendChild(option);
+        });
+
+    customerSelect.value = selectedId;
+}
+
+function openClientModal(clientId = null, fromAppointment = false) {
+    editingClientId = clientId;
+    returnToAppointmentAfterClientSave = fromAppointment;
+    clientForm.reset();
+
+    const client = clients.find(item => item.id === clientId);
+
+    clientModalTitle.textContent = client ? "Modifica cliente" : "Nuova cliente";
+    document.getElementById("save-client-button").textContent =
+        client ? "Salva modifiche" : "Salva cliente";
+
+    if (client) {
+        document.getElementById("client-first-name").value = client.firstName;
+        document.getElementById("client-last-name").value = client.lastName;
+        document.getElementById("client-phone").value = client.phone;
+        document.getElementById("client-city").value = client.city;
+    }
+
+    clientModal.classList.add("open");
+    clientModal.setAttribute("aria-hidden", "false");
+}
+
+function closeClientModal() {
+    clientModal.classList.remove("open");
+    clientModal.setAttribute("aria-hidden", "true");
+    clientForm.reset();
+    editingClientId = null;
+}
+
+function deleteClient(clientId) {
+    const client = clients.find(item => item.id === clientId);
+    if (!client) return;
+
+    const hasAppointments = appointments.some(appointment =>
+        appointment.clientId === clientId
+    );
+
+    if (hasAppointments) {
+        alert("Questa cliente è collegata a uno o più appuntamenti e non può essere eliminata.");
+        return;
+    }
+
+    if (!confirm(`Vuoi eliminare l'anagrafica di ${client.firstName} ${client.lastName}?`)) {
+        return;
+    }
+
+    clients = clients.filter(item => item.id !== clientId);
+    renderClients();
+    populateAppointmentCustomerSelect();
+}
+
+document.getElementById("add-client-button").addEventListener("click", () => {
+    openClientModal();
+});
+
+document.getElementById("empty-add-client").addEventListener("click", () => {
+    openClientModal();
+});
+
+document.getElementById("appointment-add-client").addEventListener("click", () => {
+    openClientModal(null, true);
+});
+
+document.getElementById("close-client-modal").addEventListener("click", closeClientModal);
+document.getElementById("cancel-client-modal").addEventListener("click", closeClientModal);
+
+clientModal.addEventListener("click", event => {
+    if (event.target === clientModal) closeClientModal();
+});
+
+clientSearch.addEventListener("input", renderClients);
+
+clientForm.addEventListener("submit", event => {
+    event.preventDefault();
+
+    const firstName = document.getElementById("client-first-name").value.trim();
+    const lastName = document.getElementById("client-last-name").value.trim();
+    const phone = document.getElementById("client-phone").value.trim();
+    const city = document.getElementById("client-city").value.trim();
+
+    if (!firstName || !lastName || !phone || !city) {
+        alert("Compila tutti e quattro i campi.");
+        return;
+    }
+
+    const duplicatePhone = clients.find(client =>
+        client.phone.replace(/\\s+/g, "") === phone.replace(/\\s+/g, "")
+        && client.id !== editingClientId
+    );
+
+    if (duplicatePhone && !confirm(
+        `Esiste già una cliente con questo numero: ${duplicatePhone.firstName} ${duplicatePhone.lastName}. Vuoi comunque procedere?`
+    )) {
+        return;
+    }
+
+    let savedClient;
+
+    if (editingClientId) {
+        savedClient = clients.find(client => client.id === editingClientId);
+        Object.assign(savedClient, { firstName, lastName, phone, city });
+        appointments.forEach(appointment => {
+            if (appointment.clientId === savedClient.id) {
+                appointment.customer = `${firstName} ${lastName}`;
+            }
+        });
+    } else {
+        savedClient = {
+            id: `client-${Date.now()}`,
+            firstName,
+            lastName,
+            phone,
+            city
+        };
+        clients.push(savedClient);
+    }
+
+    const returnToAppointment = returnToAppointmentAfterClientSave;
+    closeClientModal();
+    renderClients();
+    populateAppointmentCustomerSelect(savedClient.id);
+
+    if (returnToAppointment) {
+        modal.classList.add("open");
+        modal.setAttribute("aria-hidden", "false");
+    }
+});
+
+
+/* ============================================
    MODALE APPUNTAMENTO
 ============================================ */
 
 function openModal() {
+
+    populateAppointmentCustomerSelect();
 
     modal.classList.add("open");
     modal.setAttribute("aria-hidden", "false");
@@ -885,7 +1129,10 @@ appointmentForm.addEventListener("submit", event => {
 
     event.preventDefault();
 
-    const customer = document.getElementById("customer-name").value.trim();
+    const selectedClient = clients.find(client => client.id === customerSelect.value);
+    const customer = selectedClient
+        ? `${selectedClient.firstName} ${selectedClient.lastName}`
+        : "";
     const service = serviceSelect.value;
 
     const date = document.getElementById("appointment-date").value;
@@ -928,6 +1175,7 @@ appointmentForm.addEventListener("submit", event => {
         time,
         duration,
         customer,
+        clientId: selectedClient.id,
         service,
         operator,
         notes,
@@ -960,4 +1208,5 @@ window.addEventListener("resize", () => {
    AVVIO
 ============================================ */
 
+renderClients();
 renderCalendar();

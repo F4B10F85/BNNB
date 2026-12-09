@@ -1,0 +1,248 @@
+
+/* =====================================
+   PAGINA CLIENTI
+===================================== */
+
+.clients-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.clients-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: min(100%, 430px);
+    min-height: 44px;
+    padding: 0 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+}
+
+.clients-search span {
+    color: var(--text-soft);
+    font-size: 23px;
+}
+
+.clients-search input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font-size: 12px;
+}
+
+.clients-panel {
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+}
+
+.clients-panel-heading {
+    padding: 20px 22px;
+    border-bottom: 1px solid var(--border);
+}
+
+.clients-panel-heading h2 {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.clients-panel-heading p {
+    margin-top: 4px;
+    color: var(--text-soft);
+    font-size: 11px;
+}
+
+.clients-table-wrap {
+    position: relative;
+    min-height: 220px;
+    overflow-x: auto;
+}
+
+.clients-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.clients-table th,
+.clients-table td {
+    padding: 15px 20px;
+    border-bottom: 1px solid #f3eae7;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.clients-table th {
+    background: #fffaf8;
+    color: var(--text-soft);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+}
+
+.clients-table td {
+    color: var(--text);
+}
+
+.clients-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.clients-table tbody tr:hover {
+    background: #fffdfc;
+}
+
+.client-row-actions {
+    text-align: right;
+}
+
+.client-action-button {
+    padding: 6px 9px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--primary-dark);
+    font-size: 11px;
+}
+
+.client-action-button:hover {
+    background: var(--primary-soft);
+}
+
+.client-action-button.delete {
+    margin-left: 4px;
+    color: #a45e5e;
+}
+
+.clients-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 220px;
+    padding: 28px 16px;
+    text-align: center;
+}
+
+.clients-empty[hidden] {
+    display: none;
+}
+
+.clients-empty-icon {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    margin-bottom: 12px;
+    border-radius: 50%;
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+    font-size: 23px;
+}
+
+.clients-empty h3 {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.clients-empty p {
+    margin: 6px 0 15px;
+    color: var(--text-soft);
+    font-size: 11px;
+}
+
+.appointment-customer-field > label {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--text);
+    font-size: 12px;
+}
+
+.appointment-customer-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+}
+
+.appointment-customer-row select {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fffdfc;
+    color: var(--text);
+    font-size: 12px;
+}
+
+.client-modal {
+    width: min(100%, 460px);
+}
+
+#client-form {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+}
+
+#client-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--text);
+    font-size: 12px;
+}
+
+#client-form input {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fffdfc;
+    color: var(--text);
+    font-size: 12px;
+}
+
+@media (max-width: 600px) {
+    .clients-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .clients-search {
+        width: 100%;
+    }
+
+    .clients-toolbar .primary-button {
+        width: 100%;
+    }
+
+    .clients-panel-heading {
+        padding: 16px;
+    }
+
+    .clients-table th,
+    .clients-table td {
+        padding: 12px 13px;
+    }
+
+    .appointment-customer-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .appointment-customer-row .secondary-button {
+        width: 100%;
+    }
+}

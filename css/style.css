@@ -285,7 +285,7 @@ textarea:focus-visible {
     font-size: 22px;
 }
 
-.giulia-avatar {
+.benedetta-avatar {
     background: #f3d9d7;
     color: #a85f65;
 }
@@ -481,6 +481,7 @@ textarea:focus-visible {
 .dashboard-page {
     position: relative;
 
+    width: calc(100% + 56px);
     min-height: calc(100vh - 52px);
     min-height: calc(100dvh - 52px);
 
@@ -490,13 +491,13 @@ textarea:focus-visible {
         linear-gradient(
             90deg,
             rgba(255, 248, 246, 0.78) 0%,
-            rgba(255, 248, 246, 0.35) 45%,
-            rgba(255, 248, 246, 0.05) 100%
+            rgba(255, 248, 246, 0.35) 30%,
+            rgba(7, 4, 3, 0.05) 100%
         ),
         url("../IMAGES/BN.jpg");
 
     background-size: cover;
-    background-position: center;
+    background-position: center center;
     background-repeat: no-repeat;
 
     border-radius: 0;
