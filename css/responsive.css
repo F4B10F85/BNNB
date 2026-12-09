@@ -1,0 +1,25 @@
+
+/* =====================================
+   TABLET E SMARTPHONE
+===================================== */
+
+@media (max-width: 600px) {
+
+    :root {
+        --sidebar-width: 210px;
+    }
+
+    .sidebar {
+        padding: 22px 14px;
+    }
+
+    .brand-name {
+        font-size: 25px;
+    }
+
+    .navigation a {
+        font-size: 14px;
+        min-height: 48px;
+    }
+
+}

@@ -1,0 +1,41 @@
+
+/* =====================================
+   IMPOSTAZIONI GENERALI
+===================================== */
+
+:root {
+    --sidebar-width: 260px;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html,
+body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: "Ebrima", "Segoe UI", sans-serif;
+}
+
+/* =====================================
+   HOME PAGE
+===================================== */
+
+.home-page {
+    position: relative;
+
+    width: calc(100% - var(--sidebar-width));
+    height: 100vh;
+    height: 100dvh;
+
+    margin-left: var(--sidebar-width);
+
+    background-image: url("../IMAGES/BN.jpg");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}

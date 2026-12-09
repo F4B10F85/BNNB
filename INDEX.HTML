@@ -1,72 +1,61 @@
+
 <!DOCTYPE html>
 <html lang="it">
 
 <head>
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>BENEDETTA NOLLI</title>
+    <title>BN - Nail & Beauty</title>
 
-    <style>
-        body {
-            background-image: url('IMAGES/BN.jpg');
-            background-size: cover;
-            background-repeat: no-repeat;
-            background-position: center;
-            height: 100vh;
-            margin: 0;
+    <!-- CSS -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/sidebar.css">
+    <link rel="stylesheet" href="css/responsive.css">
 
-            /* Attiva Flexbox per posizionare i rettangoli in basso */
-            display: flex;
-            flex-direction: column;   /* Impila i rettangoli in verticale */
-            justify-content: flex-end; /* Spinge uno a destra e uno a sinistra */
-            align-items: flex-start;          /* Li spinge nella parte bassa */
-            padding: 20px;                  /* Distanza dai bordi dello schermo */
-            box-sizing: border-box;
-            gap: 20px;
-        }
-
-        /* Stile comune per entrambi i rettangoli */
-        .rettangolo {
-            background-color: rgba(248, 144, 144, 0.8); /* Bianco semi-trasparente */
-            border-radius: 15px;                         /* Angoli stondati */
-            padding: 20px;                               /* Spazio interno per il testo */
-            width: 300px;                                /* Larghezza del rettangolo */
-            box-shadow: 0 4px 8px rgba(0,0,0,0.2);       /* Ombra leggera */
-            font-family: sans-serif;
-            padding-top: 3mm;
-            
-        }
-            
-    </style>
-
+    <!-- JavaScript -->
+    <script src="js/app.js" defer></script>
 </head>
 
 <body>
-        <!-- Rettangolo a sinistra -->
-    <div class="rettangolo">
-        <p>PRENOTAZIONI</p>
-    </div>
 
-    <!-- Rettangolo a destra -->
-    <div class="rettangolo">
-        <p>CALENDARIO</p>
-    </div>
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
 
-    <!-- Rettangolo a destra -->
-    <div class="rettangolo">
-        <p>MAGAZZINO</p>
-    </div>
+        <div class="brand">
+            <div class="brand-name">Benedetta Nolli</div>
+            <div class="brand-subtitle">Nail & Beauty</div>
+        </div>
 
-    <!-- Rettangolo a destra -->
-    <div class="rettangolo">
-        <p>ACQUISTI</p>
-    </div>
+        <div class="sidebar-divider"></div>
+
+        <nav class="navigation">
+
+            <a href="#prenotazioni" class="active">
+                Prenotazioni
+            </a>
+
+            <a href="#calendario">
+                Calendario
+            </a>
+
+            <a href="#magazzino">
+                Magazzino
+            </a>
+
+            <a href="#acquisti">
+                Acquisti
+            </a>
+
+        </nav>
+
+    </aside>
 
 
+    <!-- CONTENUTO PRINCIPALE -->
+    <main class="home-page">
 
+    </main>
 
 </body>
-
 </html>
