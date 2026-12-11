@@ -1,0 +1,194 @@
+/* ============================================
+   BN - NAIL & BEAUTY
+   MODULO MAGAZZINO - PRIMA VERSIONE
+   Dati dimostrativi in memoria: saranno sostituiti
+   dal repository Supabase in una fase successiva.
+============================================ */
+
+const CATEGORIES = ["Prodotti per unghie", "Materiali monouso", "Prodotti per manicure e pedicure", "Prodotti per pulizia e igiene", "Attrezzature", "Altro"];
+const UNITS = ["pezzi", "confezioni", "ml", "litri", "grammi", "chilogrammi"];
+const MOVEMENT_LABELS = { load: "Carico", unload: "Scarico", adjustment: "Rettifica" };
+
+export function initializeInventory() {
+    const state = { items: [], movements: [], editingId: null, activeItemId: null, movementType: null };
+    const $ = id => document.getElementById(id);
+    const elements = {
+        table: $("inventory-table-body"), empty: $("inventory-empty"), search: $("inventory-search"),
+        category: $("inventory-category-filter"), status: $("inventory-status-filter"),
+        count: $("inventory-count"), total: $("inventory-total"), low: $("inventory-low"), out: $("inventory-out"),
+        itemModal: $("inventory-item-modal"), itemForm: $("inventory-item-form"),
+        movementModal: $("inventory-movement-modal"), movementForm: $("inventory-movement-form"),
+        historyModal: $("inventory-history-modal")
+    };
+
+    function escapeHtml(value = "") {
+        return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+    }
+    function formatNumber(value) { return new Intl.NumberFormat("it-IT", { maximumFractionDigits: 3 }).format(value); }
+    function isLow(item) { return item.quantity > 0 && item.quantity <= item.minimum; }
+    function isOut(item) { return item.quantity <= 0; }
+    function openModal(modal) { modal.classList.add("active"); modal.setAttribute("aria-hidden", "false"); }
+    function closeModal(modal) { modal.classList.remove("active"); modal.setAttribute("aria-hidden", "true"); }
+
+    function render() {
+        const query = elements.search.value.trim().toLocaleLowerCase("it");
+        const category = elements.category.value;
+        const status = elements.status.value;
+        const visible = state.items.filter(item => {
+            const matchesQuery = `${item.name} ${item.category} ${item.notes}`.toLocaleLowerCase("it").includes(query);
+            const matchesCategory = !category || item.category === category;
+            const matchesStatus = status === "all" ||
+                (status === "active" && item.active && !isLow(item) && !isOut(item)) ||
+                (status === "low" && item.active && isLow(item)) ||
+                (status === "out" && item.active && isOut(item)) || (status === "inactive" && !item.active);
+            return matchesQuery && matchesCategory && matchesStatus;
+        });
+        elements.total.textContent = state.items.filter(item => item.active).length;
+        elements.low.textContent = state.items.filter(item => item.active && isLow(item)).length;
+        elements.out.textContent = state.items.filter(item => item.active && isOut(item)).length;
+        elements.count.textContent = `${visible.length} ${visible.length === 1 ? "articolo visualizzato" : "articoli visualizzati"}`;
+        elements.empty.hidden = visible.length > 0;
+        elements.table.innerHTML = visible.map(item => {
+            const statusMarkup = !item.active ? '<span class="inventory-status inactive">Disattivato</span>' :
+                isOut(item) ? '<span class="inventory-status out">Esaurito</span>' :
+                isLow(item) ? '<span class="inventory-status low">Scorta bassa</span>' :
+                '<span class="inventory-status available">Disponibile</span>';
+            return `<tr>
+                <td><strong>${escapeHtml(item.name)}</strong>${item.notes ? `<small>${escapeHtml(item.notes)}</small>` : ""}</td>
+                <td>${escapeHtml(item.category)}</td>
+                <td><strong>${formatNumber(item.quantity)} ${escapeHtml(item.unit)}</strong></td>
+                <td>${formatNumber(item.minimum)} ${escapeHtml(item.unit)}</td>
+                <td>${statusMarkup}</td>
+                <td><div class="inventory-row-actions">
+                    <button type="button" data-action="load" data-id="${item.id}" title="Carico" aria-label="Carico">＋</button>
+                    <button type="button" data-action="unload" data-id="${item.id}" title="Scarico" aria-label="Scarico">−</button>
+                    <button type="button" data-action="adjustment" data-id="${item.id}" title="Rettifica" aria-label="Rettifica">↔</button>
+                    <button type="button" data-action="history" data-id="${item.id}" title="Storico" aria-label="Storico">◷</button>
+                    <button type="button" data-action="edit" data-id="${item.id}" title="Modifica" aria-label="Modifica">✎</button>
+                </div></td>
+            </tr>`;
+        }).join("");
+    }
+
+    function fillCategorySelect(select, includeAll = false) {
+        select.innerHTML = `${includeAll ? '<option value="">Tutte le categorie</option>' : '<option value="">Seleziona categoria</option>'}` +
+            CATEGORIES.map(category => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join("");
+    }
+
+    function openItem(item = null) {
+        state.editingId = item?.id ?? null;
+        $("inventory-item-modal-title").textContent = item ? "Modifica articolo" : "Nuovo articolo";
+        $("inventory-item-name").value = item?.name ?? "";
+        $("inventory-item-category").value = item?.category ?? "";
+        $("inventory-item-unit").value = item?.unit ?? "pezzi";
+        // L'unità di misura non si cambia dopo la creazione: cambierebbe
+        // il significato della giacenza e di tutti i movimenti precedenti.
+        $("inventory-item-unit").disabled = Boolean(item);
+        $("inventory-item-quantity").value = item ? item.quantity : "0";
+        $("inventory-item-minimum").value = item?.minimum ?? "0";
+        $("inventory-item-notes").value = item?.notes ?? "";
+        $("inventory-item-quantity").disabled = Boolean(item);
+        $("inventory-item-quantity-help").hidden = !item;
+        $("inventory-item-active-wrap").hidden = !item;
+        $("inventory-item-active").checked = item?.active ?? true;
+        openModal(elements.itemModal);
+    }
+
+    function addMovement(item, type, quantity, note, targetQuantity = null) {
+        const previous = item.quantity;
+        const next = type === "adjustment" ? targetQuantity : previous + (type === "load" ? quantity : -quantity);
+        if (!Number.isFinite(next) || next < 0) return false;
+        item.quantity = Number(next.toFixed(3));
+        state.movements.unshift({ id: crypto.randomUUID(), itemId: item.id, itemName: item.name, type,
+            quantity: type === "adjustment" ? Number((next - previous).toFixed(3)) : quantity,
+            previous, next: item.quantity, note: note.trim(), operator: "Utente demo", createdAt: new Date().toISOString() });
+        return true;
+    }
+
+    function openMovement(item, type) {
+        state.activeItemId = item.id; state.movementType = type;
+        $("inventory-movement-title").textContent = type === "load" ? "Carico merce" : type === "unload" ? "Scarico materiale" : "Rettifica giacenza";
+        $("inventory-movement-description").textContent = `${item.name} · Giacenza attuale: ${formatNumber(item.quantity)} ${item.unit}`;
+        $("inventory-movement-quantity-label").textContent = `Quantità${type === "adjustment" ? " effettivamente presente" : ""} (${item.unit})`;
+        $("inventory-movement-quantity").value = "";
+        $("inventory-movement-quantity").min = type === "adjustment" ? "0" : "0.001";
+        $("inventory-movement-quantity").step = "0.001";
+        $("inventory-movement-note").value = "";
+        $("inventory-movement-note").required = type === "adjustment";
+        $("inventory-movement-note").placeholder = type === "adjustment" ? "Motivo della rettifica (obbligatorio)" : "Es. Utilizzo, materiale danneggiato...";
+        openModal(elements.movementModal);
+    }
+
+    function openHistory(item) {
+        const movements = state.movements.filter(movement => movement.itemId === item.id);
+        $("inventory-history-title").textContent = `Storico: ${item.name}`;
+        $("inventory-history-content").innerHTML = movements.length ? `
+            <div class="inventory-history-current">Giacenza attuale <strong>${formatNumber(item.quantity)} ${escapeHtml(item.unit)}</strong></div>
+            <div class="inventory-history-list">${movements.map(movement => {
+                const amount = movement.type === "adjustment" ? `${movement.quantity > 0 ? "+" : ""}${formatNumber(movement.quantity)}` : `${movement.type === "load" ? "+" : "−"}${formatNumber(movement.quantity)}`;
+                return `<article class="inventory-history-entry"><div><strong>${MOVEMENT_LABELS[movement.type]}</strong>
+                    <small>${new Date(movement.createdAt).toLocaleString("it-IT")} · ${escapeHtml(movement.operator)}</small>
+                    ${movement.note ? `<p>${escapeHtml(movement.note)}</p>` : ""}</div>
+                    <strong class="${movement.quantity < 0 || movement.type === "unload" ? "negative" : "positive"}">${amount} ${escapeHtml(item.unit)}</strong></article>`;
+            }).join("")}</div>` : '<div class="inventory-history-empty">Non sono ancora presenti movimenti per questo articolo.</div>';
+        openModal(elements.historyModal);
+    }
+
+    elements.itemForm.addEventListener("submit", event => {
+        event.preventDefault();
+        const name = $("inventory-item-name").value.trim(), category = $("inventory-item-category").value;
+        const unit = $("inventory-item-unit").value, minimum = Number($("inventory-item-minimum").value);
+        const notes = $("inventory-item-notes").value.trim();
+        if (!name || !category || !unit || !Number.isFinite(minimum) || minimum < 0) return;
+        if (state.editingId) {
+            const item = state.items.find(entry => entry.id === state.editingId);
+            if (!item) return;
+            Object.assign(item, { name, category, unit, minimum, notes, active: $("inventory-item-active").checked });
+        } else {
+            const quantity = Number($("inventory-item-quantity").value);
+            if (!Number.isFinite(quantity) || quantity < 0) return;
+            const item = { id: crypto.randomUUID(), name, category, unit, quantity: 0, minimum, notes, active: true };
+            state.items.push(item);
+            // Registra la giacenza iniziale come primo movimento.
+            // L'articolo parte da zero, quindi il carico viene sommato una sola volta.
+            if (quantity > 0) addMovement(item, "load", quantity, "Giacenza iniziale");
+        }
+        closeModal(elements.itemModal); render();
+    });
+
+    elements.movementForm.addEventListener("submit", event => {
+        event.preventDefault();
+        const item = state.items.find(entry => entry.id === state.activeItemId);
+        const quantity = Number($("inventory-movement-quantity").value), note = $("inventory-movement-note").value;
+        if (!item || !Number.isFinite(quantity) || quantity < 0) return;
+        if (state.movementType !== "adjustment" && quantity <= 0) return;
+        if (state.movementType === "unload" && quantity > item.quantity) {
+            alert(`Quantità non disponibile. Giacenza attuale: ${formatNumber(item.quantity)} ${item.unit}.`); return;
+        }
+        const success = state.movementType === "adjustment" ? addMovement(item, "adjustment", 0, note, quantity) : addMovement(item, state.movementType, quantity, note);
+        if (!success) { alert("La quantità indicata non è valida."); return; }
+        closeModal(elements.movementModal); render();
+    });
+
+    elements.table.addEventListener("click", event => {
+        const button = event.target.closest("button[data-action]"); if (!button) return;
+        const item = state.items.find(entry => entry.id === button.dataset.id); if (!item) return;
+        const action = button.dataset.action;
+        if (action === "edit") openItem(item);
+        if (action === "load" || action === "unload" || action === "adjustment") openMovement(item, action);
+        if (action === "history") openHistory(item);
+    });
+
+    $("add-inventory-item-button").addEventListener("click", () => openItem());
+    $("inventory-empty-add").addEventListener("click", () => openItem());
+    elements.search.addEventListener("input", render); elements.category.addEventListener("change", render); elements.status.addEventListener("change", render);
+    $("inventory-item-cancel").addEventListener("click", () => closeModal(elements.itemModal));
+    $("inventory-item-close").addEventListener("click", () => closeModal(elements.itemModal));
+    $("inventory-movement-cancel").addEventListener("click", () => closeModal(elements.movementModal));
+    $("inventory-movement-close").addEventListener("click", () => closeModal(elements.movementModal));
+    $("inventory-history-close").addEventListener("click", () => closeModal(elements.historyModal));
+    [elements.itemModal, elements.movementModal, elements.historyModal].forEach(modal => modal.addEventListener("click", event => { if (event.target === modal) closeModal(modal); }));
+
+    fillCategorySelect($("inventory-item-category")); fillCategorySelect(elements.category, true); render();
+    return { render };
+}

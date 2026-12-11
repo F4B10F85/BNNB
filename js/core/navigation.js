@@ -3,12 +3,13 @@
    NAVIGAZIONE PRINCIPALE
 ============================================ */
 
-export function initializeNavigation({ onCalendarEnter, onClientsEnter, onServicesEnter } = {}) {
+export function initializeNavigation({ onCalendarEnter, onClientsEnter, onServicesEnter, onInventoryEnter } = {}) {
     const navigationLinks = document.querySelectorAll(".navigation [data-page]");
     const dashboardPage = document.getElementById("dashboard-page");
     const calendarPage = document.getElementById("calendar-page");
     const clientsPage = document.getElementById("clients-page");
     const servicesPage = document.getElementById("services-page");
+    const inventoryPage = document.getElementById("inventory-page");
     const dashboardCalendarButton = document.getElementById("dashboard-calendar-button");
 
     function showPage(pageName) {
@@ -16,6 +17,7 @@ export function initializeNavigation({ onCalendarEnter, onClientsEnter, onServic
         calendarPage.classList.toggle("active", pageName === "calendar");
         clientsPage.classList.toggle("active", pageName === "clients");
         servicesPage.classList.toggle("active", pageName === "services");
+        inventoryPage.classList.toggle("active", pageName === "inventory");
 
         navigationLinks.forEach(link => {
             link.classList.toggle("active", link.dataset.page === pageName);
@@ -31,6 +33,10 @@ export function initializeNavigation({ onCalendarEnter, onClientsEnter, onServic
 
         if (pageName === "services" && typeof onServicesEnter === "function") {
             onServicesEnter();
+        }
+
+        if (pageName === "inventory" && typeof onInventoryEnter === "function") {
+            onInventoryEnter();
         }
     }
 
