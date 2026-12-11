@@ -5,11 +5,9 @@
    dal repository Supabase in una fase successiva.
 ============================================ */
 
-const CATEGORIES = ["Prodotti per unghie", "Materiali monouso", "Prodotti per manicure e pedicure", "Prodotti per pulizia e igiene", "Attrezzature", "Altro"];
-const UNITS = ["pezzi", "confezioni", "ml", "litri", "grammi", "chilogrammi"];
 const MOVEMENT_LABELS = { load: "Carico", unload: "Scarico", adjustment: "Rettifica" };
 
-export function initializeInventory() {
+export function initializeInventory({ settingsApi } = {}) {
     const state = { items: [], movements: [], editingId: null, activeItemId: null, movementType: null };
     const $ = id => document.getElementById(id);
     const elements = {
@@ -70,17 +68,51 @@ export function initializeInventory() {
         }).join("");
     }
 
-    function fillCategorySelect(select, includeAll = false) {
-        select.innerHTML = `${includeAll ? '<option value="">Tutte le categorie</option>' : '<option value="">Seleziona categoria</option>'}` +
-            CATEGORIES.map(category => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join("");
+    function getCategories(includeInactive = false) {
+        return settingsApi
+            ? settingsApi.getCategories({ includeInactive })
+            : ["Prodotti per unghie", "Materiali monouso", "Prodotti per manicure e pedicure", "Prodotti per pulizia e igiene", "Attrezzature", "Altro"];
+    }
+
+    function getUnits(includeInactive = false) {
+        return settingsApi
+            ? settingsApi.getUnits({ includeInactive })
+            : ["pezzi", "confezioni", "ml", "litri", "grammi", "chilogrammi"];
+    }
+
+    function fillCategorySelect(select, includeAll = false, selectedValue = "") {
+        const categories = getCategories(true);
+        const options = categories.map(category => {
+            const inactive = !getCategories().includes(category);
+            return `<option value="${escapeHtml(category)}" ${inactive ? "disabled" : ""}>${escapeHtml(category)}${inactive ? " (disattivata)" : ""}</option>`;
+        }).join("");
+        const selectedOption = selectedValue && !categories.includes(selectedValue)
+            ? `<option value="${escapeHtml(selectedValue)}" selected>${escapeHtml(selectedValue)}</option>`
+            : "";
+        select.innerHTML = `${includeAll ? '<option value="">Tutte le categorie</option>' : '<option value="">Seleziona categoria</option>'}${options}${selectedOption}`;
+        if (selectedValue) select.value = selectedValue;
+    }
+
+    function fillUnitSelect(select, selectedValue = "") {
+        const units = getUnits(true);
+        const activeUnits = getUnits();
+        const options = units.map(unit => {
+            const inactive = !activeUnits.includes(unit);
+            return `<option value="${escapeHtml(unit)}" ${inactive ? "disabled" : ""}>${escapeHtml(unit)}${inactive ? " (disattivata)" : ""}</option>`;
+        }).join("");
+        const selectedOption = selectedValue && !units.includes(selectedValue)
+            ? `<option value="${escapeHtml(selectedValue)}" selected>${escapeHtml(selectedValue)}</option>`
+            : "";
+        select.innerHTML = `<option value="">Seleziona unità</option>${options}${selectedOption}`;
+        if (selectedValue) select.value = selectedValue;
     }
 
     function openItem(item = null) {
         state.editingId = item?.id ?? null;
         $("inventory-item-modal-title").textContent = item ? "Modifica articolo" : "Nuovo articolo";
+        fillCategorySelect($("inventory-item-category"), false, item?.category ?? "");
+        fillUnitSelect($("inventory-item-unit"), item?.unit ?? "");
         $("inventory-item-name").value = item?.name ?? "";
-        $("inventory-item-category").value = item?.category ?? "";
-        $("inventory-item-unit").value = item?.unit ?? "pezzi";
         // L'unità di misura non si cambia dopo la creazione: cambierebbe
         // il significato della giacenza e di tutti i movimenti precedenti.
         $("inventory-item-unit").disabled = Boolean(item);
@@ -189,6 +221,28 @@ export function initializeInventory() {
     $("inventory-history-close").addEventListener("click", () => closeModal(elements.historyModal));
     [elements.itemModal, elements.movementModal, elements.historyModal].forEach(modal => modal.addEventListener("click", event => { if (event.target === modal) closeModal(modal); }));
 
-    fillCategorySelect($("inventory-item-category")); fillCategorySelect(elements.category, true); render();
-    return { render };
+    function refreshConfiguration(change = {}) {
+        if (change.action === "rename" && change.type === "category") {
+            state.items.forEach(item => {
+                if (item.category === change.oldName) item.category = change.newName;
+            });
+        }
+        if (change.action === "rename" && change.type === "unit") {
+            state.items.forEach(item => {
+                if (item.unit === change.oldName) item.unit = change.newName;
+            });
+        }
+
+        const currentFilter = elements.category.value;
+        fillCategorySelect(elements.category, true, currentFilter);
+        render();
+    }
+
+    if (settingsApi?.setOnChange) {
+        settingsApi.setOnChange(refreshConfiguration);
+    }
+
+    fillCategorySelect(elements.category, true);
+    render();
+    return { render, refreshConfiguration };
 }

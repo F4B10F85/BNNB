@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="css/clients.css">
     <link rel="stylesheet" href="css/services.css">
     <link rel="stylesheet" href="css/inventory.css">
+    <link rel="stylesheet" href="css/settings.css">
     <link rel="stylesheet" href="css/responsive.css">
 
     <script type="module" src="js/app.js"></script>
@@ -70,7 +71,7 @@
                     Statistiche
                 </a>
 
-                <a href="#impostazioni" class="nav-link">
+                <a href="#" class="nav-link" data-page="settings">
                     <span class="nav-icon">⚙</span>
                     Impostazioni
                 </a>
@@ -295,6 +296,69 @@
                         <div class="inventory-empty" id="inventory-empty"><div class="inventory-empty-icon">▱</div><h3>Nessun articolo presente</h3><p>Aggiungi il primo articolo per iniziare a gestire le giacenze.</p><button class="secondary-button" type="button" id="inventory-empty-add">Aggiungi il primo articolo</button></div>
                     </div>
                 </section>
+            </section>
+
+            <!-- =====================================
+                IMPOSTAZIONI
+            ====================================== -->
+
+            <section class="page-section settings-page" id="settings-page">
+                <header class="topbar">
+                    <div>
+                        <h1>Impostazioni</h1>
+                        <p>Personalizza le caratteristiche operative del tuo centro</p>
+                    </div>
+                    <div class="topbar-right">
+                        <div class="center-status"><span class="status-dot"></span>Centro BN Nail &amp; Beauty</div>
+                    </div>
+                </header>
+
+                <section class="settings-intro">
+                    <div class="settings-intro-icon">⚙</div>
+                    <div>
+                        <h2>Configurazione del gestionale</h2>
+                        <p>Le opzioni che configuri qui saranno disponibili nei menu delle rispettive sezioni.</p>
+                    </div>
+                </section>
+
+                <div class="settings-section-heading">
+                    <span>GESTIONE RISORSE</span>
+                    <p>Configura gli elenchi utilizzati dal Magazzino.</p>
+                </div>
+
+                <section class="settings-grid">
+                    <article class="settings-panel">
+                        <header class="settings-panel-heading">
+                            <div>
+                                <h2>Categorie magazzino</h2>
+                                <p>Organizza gli articoli secondo le esigenze del centro.</p>
+                            </div>
+                            <span class="settings-panel-icon">▤</span>
+                        </header>
+                        <div class="settings-option-list" id="settings-categories-list" data-settings-list></div>
+                        <footer class="settings-panel-footer">
+                            <span id="settings-categories-count">0 voci attive</span>
+                            <button type="button" class="primary-button" data-settings-add="category">＋ Nuova categoria</button>
+                        </footer>
+                    </article>
+
+                    <article class="settings-panel">
+                        <header class="settings-panel-heading">
+                            <div>
+                                <h2>Unità di misura</h2>
+                                <p>Definisci le unità utilizzate per le quantità degli articoli.</p>
+                            </div>
+                            <span class="settings-panel-icon">◫</span>
+                        </header>
+                        <div class="settings-option-list" id="settings-units-list" data-settings-list></div>
+                        <footer class="settings-panel-footer">
+                            <span id="settings-units-count">0 voci attive</span>
+                            <button type="button" class="primary-button" data-settings-add="unit">＋ Nuova unità</button>
+                        </footer>
+                    </article>
+                </section>
+
+                <p class="settings-note"><strong>Nota:</strong> le voci disattivate non saranno selezionabili per i nuovi articoli, ma resteranno associate agli articoli già registrati. Potrai riattivarle in qualsiasi momento.</p>
             </section>
 
             <!-- =====================================
@@ -787,8 +851,8 @@
         <div class="modal-header"><div><h2 id="inventory-item-modal-title">Nuovo articolo</h2><p>Inserisci i dati dell'articolo da gestire</p></div><button type="button" class="modal-close" id="inventory-item-close" aria-label="Chiudi">×</button></div>
         <form id="inventory-item-form">
             <label>Nome articolo<input type="text" id="inventory-item-name" maxlength="100" placeholder="Es. Gel costruttore rosa" required></label>
-            <label>Categoria<select id="inventory-item-category" required></select></label>
-            <label>Unità di misura<select id="inventory-item-unit" required><option value="pezzi">Pezzi</option><option value="confezioni">Confezioni</option><option value="ml">Millilitri (ml)</option><option value="litri">Litri</option><option value="grammi">Grammi</option><option value="chilogrammi">Chilogrammi</option></select></label>
+            <label>Categoria<select id="inventory-item-category" required></select><small class="inventory-help">Le categorie si gestiscono in Impostazioni.</small></label>
+            <label>Unità di misura<select id="inventory-item-unit" required></select><small class="inventory-help">Le unità di misura si gestiscono in Impostazioni.</small></label>
             <label>Quantità iniziale<input type="number" id="inventory-item-quantity" min="0" step="0.001" value="0" required><small class="inventory-help" id="inventory-item-quantity-help" hidden>Per modificare la giacenza utilizza Carico, Scarico o Rettifica, così viene mantenuto lo storico.</small></label>
             <label>Scorta minima<input type="number" id="inventory-item-minimum" min="0" step="0.001" value="0" required></label>
             <label>Note (facoltative)<textarea id="inventory-item-notes" rows="2" maxlength="300" placeholder="Informazioni aggiuntive sull'articolo"></textarea></label>
@@ -809,6 +873,30 @@
         <div class="modal-header"><div><h2 id="inventory-history-title">Storico articolo</h2><p>Elenco dei movimenti registrati</p></div><button type="button" class="modal-close" id="inventory-history-close" aria-label="Chiudi">×</button></div>
         <div id="inventory-history-content"></div>
     </div></div>
+
+
+
+    <!-- MODALE CREAZIONE / MODIFICA OPZIONI IMPOSTAZIONI -->
+    <div class="modal-overlay" id="settings-option-modal" aria-hidden="true">
+        <div class="appointment-modal settings-option-modal">
+            <div class="modal-header">
+                <div>
+                    <h2 id="settings-option-modal-title">Nuova voce</h2>
+                    <p>La modifica sarà applicata ai menu del Magazzino.</p>
+                </div>
+                <button type="button" class="modal-close" id="settings-option-close" aria-label="Chiudi">×</button>
+            </div>
+            <form id="settings-option-form">
+                <label id="settings-option-name-label" for="settings-option-name">Nome</label>
+                <input type="text" id="settings-option-name" maxlength="60" required>
+                <small id="settings-option-help" class="settings-option-help"></small>
+                <div class="modal-actions">
+                    <button type="button" class="secondary-button" id="settings-option-cancel">Annulla</button>
+                    <button type="submit" class="primary-button">Salva</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
 </body>
 </html>
