@@ -168,3 +168,191 @@
     .settings-option-row { align-items: flex-start; padding: 10px 0; }
     .settings-option-actions { gap: 3px; }
 }
+
+
+/* ============================================
+   MODULO OPERATRICI
+   Layout e campi personalizzati
+============================================ */
+
+.settings-form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    width: 100%;
+    align-items: start;
+}
+
+.settings-form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+
+.settings-form-field label {
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+/* Tendina ruolo */
+.settings-form-select {
+    appearance: none;
+    -webkit-appearance: none;
+
+    width: 100%;
+    height: 42px;
+    padding: 0 36px 0 12px;
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    background-color: #fff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239b858a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+
+    cursor: pointer;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.settings-form-select:hover {
+    border-color: #d8a0ad;
+}
+
+.settings-form-select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(212, 154, 168, .14);
+}
+
+/* Colore calendario */
+
+/* Contenitore colore: stessa altezza della tendina */
+.settings-color-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    box-sizing: border-box;
+    width: 100%;
+    height: 42px;
+    min-height: 42px;
+    padding: 0 10px;
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+}
+
+/* Selettore colore perfettamente circolare */
+.settings-color-field input[type="color"] {
+    appearance: none;
+    -webkit-appearance: none;
+
+    display: block;
+    flex: 0 0 26px;
+
+    box-sizing: border-box;
+    width: 26px !important;
+    min-width: 26px;
+    max-width: 26px;
+    height: 26px !important;
+    min-height: 26px;
+    max-height: 26px;
+
+    padding: 0;
+    border: 2px solid #fff;
+    outline: 1px solid var(--border);
+    border-radius: 50% !important;
+
+    background: transparent;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+/* Chrome, Edge e altri browser Chromium */
+.settings-color-field input[type="color"]::-webkit-color-swatch-wrapper {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+}
+
+.settings-color-field input[type="color"]::-webkit-color-swatch {
+    border: none;
+    border-radius: 50%;
+}
+
+/* Firefox */
+.settings-color-field input[type="color"]::-moz-color-swatch {
+    border: none;
+    border-radius: 50%;
+}
+
+.settings-color-field span {
+    color: var(--text-soft);
+    font-size: 10px;
+    line-height: 1.3;
+}
+
+
+.settings-form-row-names {
+    margin-top: 15px;
+}
+
+.settings-form-field input[type="text"] {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 12px;
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+}
+
+.settings-form-field input[type="text"]:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(212, 154, 168, .14);
+}
+
+@media (max-width: 520px) {
+    .settings-form-row {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+}
+
+/* ============================================
+   INIZIALI OPERATRICI
+============================================ */
+
+.settings-operator-color {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+
+    border-radius: 50%;
+    background-color: var(--operator-color, #D49AA8);
+
+    color: #ffffff;
+    font-family: "Ebrima", "Segoe UI", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+}

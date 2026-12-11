@@ -9,10 +9,6 @@
         align-items: flex-start;
     }
 
-    .operator-schedules {
-        grid-template-columns: 1fr;
-    }
-
     .bottom-panels {
         grid-template-columns: 1fr;
     }

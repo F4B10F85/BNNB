@@ -371,3 +371,82 @@
     color: var(--text);
     font-size: 12px;
 }
+
+
+/* ============================================
+   ELENCO DINAMICO OPERATRICI
+============================================ */
+
+.operator-schedules-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    width: 100%;
+}
+
+.operator-roster-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 14px 16px;
+
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+}
+
+.operator-roster-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 42px;
+
+    width: 42px;
+    height: 42px;
+
+    border-radius: 50%;
+    background: var(--operator-color, #D49AA8);
+
+    color: #fff;
+    font-family: "Ebrima", "Segoe UI", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.operator-roster-details {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.operator-roster-details strong {
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.operator-roster-details span {
+    color: var(--text-soft);
+    font-size: 10px;
+}
+
+.operator-roster-empty {
+    padding: 15px;
+    color: var(--text-soft);
+    font-size: 11px;
+}
+
+@media (max-width: 1000px) {
+    .operator-schedules-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 560px) {
+    .operator-schedules-list {
+        grid-template-columns: 1fr;
+    }
+}
