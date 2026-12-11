@@ -7,6 +7,7 @@ import { state, START_HOUR, END_HOUR, SLOT_HEIGHT, operators } from "../../core/
 import { getMonday, addDays, dateKey, italianDate, italianMonth, italianWeekday } from "../../core/date-utils.js";
 
 let clientsApi = null;
+let servicesApi = null;
 
 /* ============================================
    ELEMENTI HTML
@@ -560,7 +561,9 @@ export function renderCalendar() {
 
 function openModal(selectedClientId = "") {
 
+    appointmentForm.reset();
     clientsApi.populateAppointmentCustomerSelect(selectedClientId);
+    servicesApi.populateAppointmentServiceSelect();
 
     modal.classList.add("open");
     modal.setAttribute("aria-hidden", "false");
@@ -583,8 +586,9 @@ function closeModal() {
 
 
 
-export function initializeCalendar(clientFunctions) {
+export function initializeCalendar({ clientsApi: clientFunctions, servicesApi: serviceFunctions }) {
     clientsApi = clientFunctions;
+    servicesApi = serviceFunctions;
 
     viewButtons.forEach(button => {
         button.addEventListener("click", () => {
@@ -636,9 +640,12 @@ export function initializeCalendar(clientFunctions) {
     });
 
     serviceSelect.addEventListener("change", () => {
-        const selectedOption = serviceSelect.options[serviceSelect.selectedIndex];
-        const duration = selectedOption.dataset.duration;
-        if (duration) durationSelect.value = duration;
+        const selectedService = servicesApi.getActiveServiceById(serviceSelect.value);
+        if (selectedService) {
+            durationSelect.value = selectedService.duration;
+        } else {
+            durationSelect.value = "";
+        }
     });
 
     appointmentForm.addEventListener("submit", event => {
@@ -648,14 +655,15 @@ export function initializeCalendar(clientFunctions) {
         const customer = selectedClient
             ? `${selectedClient.firstName} ${selectedClient.lastName}`
             : "";
-        const service = serviceSelect.value;
+        const selectedService = servicesApi.getActiveServiceById(serviceSelect.value);
+        const service = selectedService ? selectedService.name : "";
         const date = document.getElementById("appointment-date").value;
         const time = document.getElementById("appointment-time").value;
         const duration = Number(durationSelect.value);
         const operator = document.getElementById("appointment-operator").value;
         const notes = document.getElementById("appointment-notes").value.trim();
 
-        if (!customer || !service || !date || !time) {
+        if (!customer || !selectedService || !date || !time || !duration) {
             alert("Compila tutti i campi obbligatori.");
             return;
         }
@@ -682,6 +690,7 @@ export function initializeCalendar(clientFunctions) {
             customer,
             clientId: selectedClient.id,
             service,
+            serviceId: selectedService.id,
             operator,
             notes,
             status: "confirmed"

@@ -1,0 +1,293 @@
+/* ============================================
+   BN - NAIL & BEAUTY
+   PAGINA SERVIZI
+============================================ */
+
+.services-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.services-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: min(100%, 430px);
+    min-height: 44px;
+    padding: 0 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+}
+
+.services-search span {
+    color: var(--text-soft);
+    font-size: 23px;
+}
+
+.services-search input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font-size: 12px;
+}
+
+.services-panel {
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+}
+
+.services-panel-heading {
+    padding: 20px 22px;
+    border-bottom: 1px solid var(--border);
+}
+
+.services-panel-heading h2 {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.services-panel-heading p {
+    margin-top: 4px;
+    color: var(--text-soft);
+    font-size: 11px;
+}
+
+.services-table-wrap {
+    position: relative;
+    min-height: 220px;
+    overflow-x: auto;
+}
+
+.services-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.services-table th,
+.services-table td {
+    padding: 15px 20px;
+    border-bottom: 1px solid #f3eae7;
+    font-size: 12px;
+    vertical-align: middle;
+}
+
+.services-table th {
+    background: #fffaf8;
+    color: var(--text-soft);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+}
+
+.services-table td {
+    color: var(--text);
+}
+
+.services-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.services-table tbody tr:hover {
+    background: #fffdfc;
+}
+
+.service-description-cell {
+    min-width: 220px;
+    max-width: 420px;
+    color: var(--text-soft) !important;
+    white-space: normal;
+}
+
+.service-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.service-status.active {
+    background: #e8f1e7;
+    color: #547b58;
+}
+
+.service-status.inactive {
+    background: #f1ecea;
+    color: #887a76;
+}
+
+.service-row-actions {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.service-action-button {
+    padding: 6px 9px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--primary-dark);
+    font-size: 11px;
+}
+
+.service-action-button:hover {
+    background: var(--primary-soft);
+}
+
+.service-action-button.deactivate {
+    margin-left: 4px;
+    color: #a45e5e;
+}
+
+.service-action-button.activate {
+    margin-left: 4px;
+    color: #547b58;
+}
+
+.services-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 220px;
+    padding: 28px 16px;
+    text-align: center;
+}
+
+.services-empty[hidden] {
+    display: none;
+}
+
+.services-empty-icon {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    margin-bottom: 12px;
+    border-radius: 50%;
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+    font-size: 23px;
+}
+
+.services-empty h3 {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.services-empty p {
+    max-width: 360px;
+    margin: 6px 0 15px;
+    color: var(--text-soft);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.service-modal {
+    width: min(100%, 500px);
+}
+
+#service-form {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+}
+
+#service-form label:not(.service-active-toggle) {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--text);
+    font-size: 12px;
+}
+
+#service-form input:not([type="checkbox"]),
+#service-form textarea {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fffdfc;
+    color: var(--text);
+    font-size: 12px;
+}
+
+#service-form textarea {
+    min-height: 85px;
+    resize: vertical;
+}
+
+.service-active-toggle {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--text-soft);
+    font-size: 11px;
+}
+
+.service-active-toggle input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--primary-dark);
+}
+
+.service-select-help {
+    display: block;
+    margin-top: 6px;
+    color: #a45e5e;
+    font-size: 10px;
+    line-height: 1.45;
+}
+
+.service-select-help[hidden] {
+    display: none;
+}
+
+#service-name:disabled {
+    color: var(--text-soft);
+    background: #f7f2f0;
+    cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+    .services-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .services-search {
+        width: 100%;
+    }
+
+    .services-toolbar .primary-button {
+        width: 100%;
+    }
+
+    .services-panel-heading {
+        padding: 16px;
+    }
+
+    .services-table th,
+    .services-table td {
+        padding: 12px 13px;
+    }
+
+    .service-modal {
+        padding: 20px;
+    }
+}

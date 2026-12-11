@@ -7,6 +7,7 @@ import { state } from "./core/state.js";
 import { createDemoAppointments } from "./data/demo-data.js";
 import { initializeNavigation } from "./core/navigation.js";
 import { initializeClients } from "./modules/clients/clients.js";
+import { initializeServices } from "./modules/services/services.js";
 import { initializeCalendar, renderCalendar } from "./modules/calendar/calendar.js";
 
 // Carica i dati dimostrativi iniziali del calendario.
@@ -24,13 +25,20 @@ const clientsModule = initializeClients({
     }
 });
 
-// Avvia il Calendario passando le funzioni necessarie per richiamare le clienti.
-calendarModule = initializeCalendar(clientsModule);
+// Avvia il modulo Servizi e rende disponibile il catalogo al Calendario.
+const servicesModule = initializeServices();
+
+// Avvia il Calendario passando le funzioni necessarie per clienti e servizi.
+calendarModule = initializeCalendar({
+    clientsApi: clientsModule,
+    servicesApi: servicesModule
+});
 
 // Avvia la navigazione e collega le pagine ai rispettivi moduli.
 initializeNavigation({
     onCalendarEnter: renderCalendar,
-    onClientsEnter: clientsModule.render
+    onClientsEnter: clientsModule.render,
+    onServicesEnter: servicesModule.render
 });
 
 // Disegna i contenuti iniziali senza cambiare la pagina Dashboard predefinita.

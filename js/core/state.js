@@ -19,6 +19,8 @@ export const state = {
     draggedAppointmentId: null,
     appointments: [],
     clients: [],
+    services: [],
     editingClientId: null,
+    editingServiceId: null,
     returnToAppointmentAfterClientSave: false
 };

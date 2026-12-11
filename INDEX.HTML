@@ -12,10 +12,12 @@
 
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/sidebar.css">
-    <link rel="stylesheet" href="css/calendar.css">\n    <link rel="stylesheet" href="css/clients.css">
+    <link rel="stylesheet" href="css/calendar.css">
+    <link rel="stylesheet" href="css/clients.css">
+    <link rel="stylesheet" href="css/services.css">
     <link rel="stylesheet" href="css/responsive.css">
 
-    <script src="js/app.js" defer></script>
+    <script type="module" src="js/app.js"></script>
 </head>
 
 <body>
@@ -47,7 +49,7 @@
                     Clienti
                 </a>
 
-                <a href="#servizi" class="nav-link">
+                <a href="#" class="nav-link" data-page="services">
                     <span class="nav-icon">✧</span>
                     Servizi
                 </a>
@@ -193,6 +195,72 @@
                             <p>Le clienti che aggiungerai compariranno qui.</p>
                             <button class="secondary-button" type="button" id="empty-add-client">
                                 Aggiungi la prima cliente
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+            </section>
+
+
+            <!-- =====================================
+                SERVIZI
+            ====================================== -->
+
+            <section class="page-section services-page" id="services-page">
+
+                <header class="topbar">
+                    <div>
+                        <h1>Servizi</h1>
+                        <p>Gestisci il catalogo dei trattamenti del centro</p>
+                    </div>
+                    <div class="topbar-right">
+                        <div class="center-status">
+                            <span class="status-dot"></span>
+                            Centro BN Nail &amp; Beauty
+                        </div>
+                    </div>
+                </header>
+
+                <section class="services-toolbar">
+                    <div class="services-search">
+                        <span aria-hidden="true">⌕</span>
+                        <input type="search" id="service-search"
+                            placeholder="Cerca per nome o descrizione..."
+                            aria-label="Cerca servizio">
+                    </div>
+                    <button class="primary-button" type="button" id="add-service-button">
+                        <span>＋</span> Nuovo servizio
+                    </button>
+                </section>
+
+                <section class="services-panel">
+                    <div class="services-panel-heading">
+                        <div>
+                            <h2>Catalogo servizi</h2>
+                            <p id="services-count">0 servizi registrati</p>
+                        </div>
+                    </div>
+
+                    <div class="services-table-wrap">
+                        <table class="services-table">
+                            <thead>
+                                <tr>
+                                    <th>Nome servizio</th>
+                                    <th>Descrizione</th>
+                                    <th>Durata</th>
+                                    <th>Stato</th>
+                                    <th aria-label="Azioni"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="services-table-body"></tbody>
+                        </table>
+                        <div class="services-empty" id="services-empty">
+                            <div class="services-empty-icon">✧</div>
+                            <h3>Nessun servizio presente</h3>
+                            <p>Aggiungi i servizi offerti dal centro per renderli disponibili nel Calendario.</p>
+                            <button class="secondary-button" type="button" id="empty-add-service">
+                                Aggiungi il primo servizio
                             </button>
                         </div>
                     </div>
@@ -512,26 +580,11 @@
                         Servizio
 
                         <select id="service-name" required>
-
-                            <option value="">Seleziona un servizio</option>
-
-                            <option value="Manicure" data-duration="60">
-                                Manicure
-                            </option>
-
-                            <option value="Ricostruzione unghie" data-duration="90">
-                                Ricostruzione unghie
-                            </option>
-
-                            <option value="Pedicure" data-duration="60">
-                                Pedicure
-                            </option>
-
-                            <option value="Ritocco gel" data-duration="60">
-                                Ritocco gel
-                            </option>
-
+                            <option value="">Nessun servizio attivo</option>
                         </select>
+                        <small class="service-select-help" id="service-select-help" hidden>
+                            Non ci sono servizi attivi. Aggiungi un servizio nella sezione Servizi.
+                        </small>
 
                     </label>
 
@@ -557,14 +610,8 @@
                         <label>
                             Durata
 
-                            <select id="appointment-duration">
-
-                                <option value="30">30 minuti</option>
-                                <option value="60" selected>1 ora</option>
-                                <option value="90">1 ora e 30</option>
-                                <option value="120">2 ore</option>
-
-                            </select>
+                            <input type="number" id="appointment-duration"
+                                min="5" max="480" step="5" placeholder="Minuti" required>
 
                         </label>
 
@@ -655,6 +702,51 @@
                     </button>
                     <button type="submit" class="primary-button" id="save-client-button">
                         Salva cliente
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- MODALE NUOVO / MODIFICA SERVIZIO -->
+    <div class="modal-overlay" id="service-modal" aria-hidden="true">
+        <div class="appointment-modal service-modal">
+            <div class="modal-header">
+                <div>
+                    <h2 id="service-modal-title">Nuovo servizio</h2>
+                    <p>Inserisci le informazioni del trattamento</p>
+                </div>
+                <button type="button" class="modal-close" id="close-service-modal"
+                    aria-label="Chiudi">×</button>
+            </div>
+
+            <form id="service-form">
+                <label>
+                    Nome servizio
+                    <input type="text" id="service-name-input"
+                        placeholder="Es. Manicure" maxlength="80" required>
+                </label>
+                <label>
+                    Descrizione
+                    <textarea id="service-description-input" rows="3"
+                        placeholder="Breve descrizione del trattamento" maxlength="300"></textarea>
+                </label>
+                <label>
+                    Durata (minuti)
+                    <input type="number" id="service-duration-input"
+                        min="5" max="480" step="5" placeholder="Es. 60" required>
+                </label>
+                <label class="service-active-toggle" for="service-status-input">
+                    <input type="checkbox" id="service-status-input" checked>
+                    Servizio attivo e selezionabile nel Calendario
+                </label>
+                <div class="modal-actions">
+                    <button type="button" class="secondary-button" id="cancel-service-modal">
+                        Annulla
+                    </button>
+                    <button type="submit" class="primary-button" id="save-service-button">
+                        Salva servizio
                     </button>
                 </div>
             </form>
