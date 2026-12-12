@@ -3,7 +3,7 @@
    NAVIGAZIONE PRINCIPALE
 ============================================ */
 
-export function initializeNavigation({ onCalendarEnter, onClientsEnter, onServicesEnter, onInventoryEnter, onSettingsEnter } = {}) {
+export function initializeNavigation({ onCalendarEnter, onClientsEnter, onServicesEnter, onInventoryEnter, onSettingsEnter, onStatisticsEnter } = {}) {
     const navigationLinks = document.querySelectorAll(".navigation [data-page]");
     const dashboardPage = document.getElementById("dashboard-page");
     const calendarPage = document.getElementById("calendar-page");
@@ -11,6 +11,7 @@ export function initializeNavigation({ onCalendarEnter, onClientsEnter, onServic
     const servicesPage = document.getElementById("services-page");
     const inventoryPage = document.getElementById("inventory-page");
     const settingsPage = document.getElementById("settings-page");
+    const statisticsPage = document.getElementById("statistics-page");
     const dashboardCalendarButton = document.getElementById("dashboard-calendar-button");
 
     function showPage(pageName) {
@@ -20,6 +21,7 @@ export function initializeNavigation({ onCalendarEnter, onClientsEnter, onServic
         servicesPage.classList.toggle("active", pageName === "services");
         inventoryPage.classList.toggle("active", pageName === "inventory");
         settingsPage.classList.toggle("active", pageName === "settings");
+        statisticsPage.classList.toggle("active", pageName === "statistics");
 
         navigationLinks.forEach(link => {
             link.classList.toggle("active", link.dataset.page === pageName);
@@ -43,6 +45,10 @@ export function initializeNavigation({ onCalendarEnter, onClientsEnter, onServic
 
         if (pageName === "settings" && typeof onSettingsEnter === "function") {
             onSettingsEnter();
+        }
+
+        if (pageName === "statistics" && typeof onStatisticsEnter === "function") {
+            onStatisticsEnter();
         }
     }
 

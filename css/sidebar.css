@@ -74,10 +74,18 @@
 }
 
 .nav-icon {
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 22px;
-    font-size: 19px;
+    height: 22px;
+    flex-shrink: 0;
+}
+
+.nav-icon svg {
+    display: block;
+    width: 17px;
+    height: 17px;
 }
 
 .sidebar-bottom {

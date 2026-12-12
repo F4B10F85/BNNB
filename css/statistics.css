@@ -1,0 +1,292 @@
+/* ============================================
+   BN - NAIL & BEAUTY
+   STATISTICHE
+============================================ */
+
+.statistics-page {
+    display: none;
+}
+
+.statistics-page.active {
+    display: block;
+}
+
+.statistics-filters {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 22px;
+    padding: 17px 19px;
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--border, #eadfe1);
+    border-radius: 14px;
+}
+
+.statistics-filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 155px;
+}
+
+.statistics-filter-field label {
+    color: var(--text-soft, #82777a);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.statistics-filter-field select,
+.statistics-filter-field input {
+    min-height: 38px;
+    padding: 7px 10px;
+    color: var(--text, #40383b);
+    background: #fff;
+    border: 1px solid var(--border, #eadfe1);
+    border-radius: 8px;
+    font: inherit;
+    font-size: 12px;
+}
+
+.statistics-custom-dates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.statistics-custom-dates[hidden] {
+    display: none;
+}
+
+.statistics-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.statistics-kpi-card {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+    padding: 19px 20px;
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--border, #eadfe1);
+    border-radius: 14px;
+    box-shadow: var(--shadow, 0 3px 12px rgba(80, 50, 60, 0.04));
+}
+
+.statistics-kpi-label {
+    color: var(--text-soft, #82777a);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.statistics-kpi-card strong {
+    color: var(--text, #40383b);
+    font-size: 29px;
+    font-weight: 650;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+}
+
+.statistics-kpi-card small {
+    color: var(--text-soft, #94888b);
+    font-size: 10px;
+}
+
+.statistics-chart-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.statistics-panel {
+    min-width: 0;
+    padding: 20px;
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--border, #eadfe1);
+    border-radius: 14px;
+    box-shadow: var(--shadow, 0 3px 12px rgba(80, 50, 60, 0.04));
+}
+
+.statistics-panel-wide {
+    grid-column: 1 / -1;
+}
+
+.statistics-panel-heading {
+    margin-bottom: 20px;
+}
+
+.statistics-panel-heading h2 {
+    margin: 0;
+    color: var(--text, #40383b);
+    font-size: 15px;
+    font-weight: 650;
+}
+
+.statistics-panel-heading p {
+    margin: 5px 0 0;
+    color: var(--text-soft, #94888b);
+    font-size: 11px;
+}
+
+.statistics-week-chart {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    align-items: end;
+    gap: 12px;
+    min-height: 190px;
+    padding: 4px 4px 0;
+}
+
+.statistics-week-column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: end;
+    gap: 8px;
+    height: 185px;
+}
+
+.statistics-week-column strong {
+    color: var(--text, #40383b);
+    font-size: 11px;
+    font-weight: 650;
+}
+
+.statistics-week-track {
+    display: flex;
+    align-items: end;
+    justify-content: center;
+    width: min(100%, 42px);
+    height: 125px;
+    overflow: hidden;
+    background: #f7eff1;
+    border-radius: 8px 8px 4px 4px;
+}
+
+.statistics-week-track span {
+    display: block;
+    width: 100%;
+    min-height: 3px;
+    background: linear-gradient(180deg, #c99aaa, #a98298);
+    border-radius: 8px 8px 3px 3px;
+}
+
+.statistics-week-column small {
+    color: var(--text-soft, #94888b);
+    font-size: 10px;
+}
+
+.statistics-ranking {
+    display: flex;
+    flex-direction: column;
+    gap: 17px;
+}
+
+.statistics-ranking-row {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.statistics-ranking-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--text, #40383b);
+    font-size: 11px;
+}
+
+.statistics-ranking-label span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.statistics-ranking-label strong {
+    flex-shrink: 0;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+.statistics-ranking-track {
+    height: 7px;
+    overflow: hidden;
+    background: #f5edef;
+    border-radius: 99px;
+}
+
+.statistics-ranking-track span {
+    display: block;
+    height: 100%;
+    background: #b98da0;
+    border-radius: inherit;
+}
+
+.statistics-empty {
+    margin: 0;
+    padding: 18px 0;
+    color: var(--text-soft, #94888b);
+    font-size: 12px;
+}
+
+.statistics-data-note {
+    margin: 16px 2px 0;
+    color: var(--text-soft, #94888b);
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+@media (max-width: 1050px) {
+    .statistics-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .statistics-chart-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .statistics-panel-wide {
+        grid-column: auto;
+    }
+
+    .statistics-filters {
+        align-items: stretch;
+    }
+
+    .statistics-filter-field {
+        flex: 1 1 145px;
+    }
+
+    .statistics-custom-dates {
+        width: 100%;
+    }
+
+    .statistics-custom-dates .statistics-filter-field {
+        min-width: 0;
+    }
+}
+
+@media (max-width: 430px) {
+    .statistics-kpis {
+        gap: 9px;
+    }
+
+    .statistics-kpi-card {
+        padding: 14px;
+    }
+
+    .statistics-kpi-card strong {
+        font-size: 24px;
+    }
+
+    .statistics-week-chart {
+        gap: 5px;
+    }
+}

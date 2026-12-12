@@ -44,10 +44,12 @@
         gap: 0;
     }
 
+    /*
     .nav-icon {
         font-size: 21px;
     }
-
+    */
+    
     .profile-info,
     .profile-arrow,
     .logout-button {

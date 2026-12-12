@@ -124,6 +124,27 @@ textarea:focus-visible {
     color: var(--text);
 }
 
+.notification-badge {
+    position: absolute;
+    top: -5px;
+    left: auto;
+    right: -5px;
+    width: 15px;
+    height: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border-radius: 50%;
+    background-color: #D95368;
+    color: #ffffff;
+    font-family: "Ebrima", "Segoe UI", sans-serif;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+    z-index: 2;
+}
+
 .notification-count {
     position: absolute;
     top: -5px;

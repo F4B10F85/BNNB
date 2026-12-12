@@ -3,11 +3,12 @@
    MODULO CALENDARIO
 ============================================ */
 
-import { state, START_HOUR, END_HOUR, SLOT_HEIGHT, operators } from "../../core/state.js";
+import { state, START_HOUR, END_HOUR, SLOT_HEIGHT } from "../../core/state.js";
 import { getMonday, addDays, dateKey, italianDate, italianMonth, italianWeekday } from "../../core/date-utils.js";
 
 let clientsApi = null;
 let servicesApi = null;
+let settingsApi = null;
 
 /* ============================================
    ELEMENTI HTML
@@ -35,6 +36,169 @@ const cancelModalButton = document.getElementById("cancel-modal");
 const serviceSelect = document.getElementById("service-name");
 const durationSelect = document.getElementById("appointment-duration");
 const customerSelect = document.getElementById("customer-select");
+
+
+/* ============================================
+   OPERATRICI DINAMICHE
+============================================ */
+
+const appointmentOperatorSelect =
+    document.getElementById("appointment-operator");
+
+const operatorSchedulesList =
+    document.getElementById("operator-schedules-list");
+
+function escapeCalendarText(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[character]);
+}
+
+function getActiveOperators() {
+    return settingsApi?.getOperators() ?? [];
+}
+
+function getOperatorName(operatorId) {
+
+    if (!operatorId) {
+        return "Da assegnare";
+    }
+
+    return settingsApi?.getOperatorName(operatorId)
+        ?? "Operatrice non disponibile";
+}
+
+function getOperatorInitials(operator) {
+
+    const first = operator.firstName?.trim().charAt(0) ?? "";
+    const last = operator.lastName?.trim().charAt(0) ?? "";
+
+    return `${first}${last}`.toUpperCase();
+}
+
+function getOperatorColor(operator) {
+
+    const color = operator?.color ?? "#D49AA8";
+
+    return /^#[0-9a-f]{6}$/i.test(color)
+        ? color
+        : "#D49AA8";
+}
+
+/* Aggiorna i menu a tendina */
+function renderOperatorSelects() {
+
+    const activeOperators = getActiveOperators();
+
+    // FILTRO CALENDARIO
+
+    if (operatorSelect) {
+
+        if (
+            state.operatorFilter !== "all" &&
+            !activeOperators.some(operator => operator.id === state.operatorFilter)
+        ) {
+            state.operatorFilter = "all";
+        }
+
+        operatorSelect.innerHTML = `
+            <option value="all">Tutte le operatrici</option>
+
+            ${activeOperators.map(operator => `
+                <option value="${escapeCalendarText(operator.id)}">
+                    ${escapeCalendarText(settingsApi.getOperatorName(operator.id))}
+                </option>
+            `).join("")}
+        `;
+
+        operatorSelect.value = state.operatorFilter;
+    }
+
+    // ASSEGNAZIONE APPUNTAMENTO
+
+    if (appointmentOperatorSelect) {
+
+        const previousValue = appointmentOperatorSelect.value;
+
+        appointmentOperatorSelect.innerHTML = `
+            <option value="">Da assegnare</option>
+
+            ${activeOperators.map(operator => `
+                <option value="${escapeCalendarText(operator.id)}">
+                    ${escapeCalendarText(settingsApi.getOperatorName(operator.id))}
+                </option>
+            `).join("")}
+        `;
+
+        const previousOperatorExists = activeOperators.some(
+            operator => operator.id === previousValue
+        );
+
+        appointmentOperatorSelect.value =
+            previousOperatorExists ? previousValue : "";
+    }
+}
+
+/* Aggiorna le schede delle operatrici sopra il calendario */
+function renderOperatorSchedules() {
+
+    if (!operatorSchedulesList) return;
+
+    const activeOperators = getActiveOperators();
+
+    if (activeOperators.length === 0) {
+
+        operatorSchedulesList.innerHTML = `
+            <p class="operator-roster-empty">
+                Nessuna operatrice attiva.
+                Puoi aggiungerne una dalle Impostazioni.
+            </p>
+        `;
+
+        return;
+    }
+
+    operatorSchedulesList.innerHTML = activeOperators.map(operator => {
+
+        const name = settingsApi.getOperatorName(operator.id);
+
+        const role = operator.roleName
+            || settingsApi.getRoleName(operator.roleId)
+            || "Ruolo non disponibile";
+
+        const color = getOperatorColor(operator);
+        const initials = getOperatorInitials(operator);
+
+        return `
+            <article class="operator-roster-card">
+
+                <div class="operator-roster-avatar"
+                    style="--operator-color: ${color}">
+                    ${escapeCalendarText(initials)}
+                </div>
+
+                <div class="operator-roster-details">
+                    <strong>${escapeCalendarText(name)}</strong>
+                    <span>${escapeCalendarText(role)}</span>
+                </div>
+
+            </article>
+        `;
+
+    }).join("");
+}
+
+/* Aggiorna tutta la configurazione delle operatrici */
+function renderOperatorConfiguration() {
+
+    renderOperatorSelects();
+    renderOperatorSchedules();
+}
+
 
 function formatTime(date) {
     return date.toLocaleTimeString("it-IT", {
@@ -164,10 +328,17 @@ function createAppointmentElement(appointment) {
     element.draggable = true;
     element.dataset.id = appointment.id;
 
+    const assignedOperator = settingsApi?.getOperatorById(
+        appointment.operator
+    );
+
+    element.style.borderLeft =
+        `4px solid ${getOperatorColor(assignedOperator)}`;
+
     element.innerHTML = `
-        <strong>${appointment.time} · ${appointment.customer}</strong>
-        <span>${appointment.service}</span>
-        <small>${operators[appointment.operator] || "Da assegnare"}</small>
+        <strong>${appointment.time} · ${escapeCalendarText(appointment.customer)}</strong>
+        <span>${escapeCalendarText(appointment.service)}</span>
+        <small>${escapeCalendarText(getOperatorName(appointment.operator))}</small>
     `;
 
     element.addEventListener("dragstart", event => {
@@ -193,7 +364,7 @@ function createAppointmentElement(appointment) {
             `Servizio: ${appointment.service}\n` +
             `Data: ${appointment.date}\n` +
             `Ora: ${appointment.time}\n` +
-            `Operatrice: ${operators[appointment.operator] || "Da assegnare"}`
+            `Operatrice: ${getOperatorName(appointment.operator)}`
         );
 
     });
@@ -427,14 +598,21 @@ function renderListView() {
 
         row.className = "list-appointment";
 
+        const assignedOperator = settingsApi?.getOperatorById(
+            appointment.operator
+        );
+
+        row.style.borderLeft =
+            `4px solid ${getOperatorColor(assignedOperator)}`;
+
         row.innerHTML = `
             <div>
-                <strong>${appointment.customer}</strong>
-                <span>${appointment.service}</span>
+                <strong>${escapeCalendarText(appointment.customer)}</strong>
+                <span>${escapeCalendarText(appointment.service)}</span>
             </div>
             <div>
                 <strong>${appointment.time}</strong>
-                <span>${appointment.date} · ${operators[appointment.operator] || "Da assegnare"}</span>
+                <span>${appointment.date} · ${escapeCalendarText(getOperatorName(appointment.operator))}</span>
             </div>
         `;
 
@@ -522,6 +700,13 @@ function renderMonthView() {
             event.textContent =
                 `${appointment.time} ${appointment.customer}`;
 
+            const assignedOperator = settingsApi?.getOperatorById(
+                appointment.operator
+            );
+
+            event.style.borderLeft =
+                `3px solid ${getOperatorColor(assignedOperator)}`;
+
             cell.appendChild(event);
 
         });
@@ -586,9 +771,22 @@ function closeModal() {
 
 
 
-export function initializeCalendar({ clientsApi: clientFunctions, servicesApi: serviceFunctions }) {
+export function initializeCalendar({
+    clientsApi: clientFunctions,
+    servicesApi: serviceFunctions,
+    settingsApi: settingsFunctions
+}) {
+
     clientsApi = clientFunctions;
     servicesApi = serviceFunctions;
+    settingsApi = settingsFunctions;
+
+    renderOperatorConfiguration();
+
+    settingsApi?.subscribe(() => {
+        renderOperatorConfiguration();
+        renderCalendar();
+    });
 
     viewButtons.forEach(button => {
         button.addEventListener("click", () => {
