@@ -450,3 +450,51 @@
         grid-template-columns: 1fr;
     }
 }
+
+.appointment-detail-modal {
+    width: min(100%, 480px);
+}
+
+.appointment-detail-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.appointment-detail-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.appointment-detail-row span,
+.appointment-detail-notes > span {
+    color: var(--text-soft);
+    font-size: 12px;
+}
+
+.appointment-detail-row strong {
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: right;
+}
+
+.appointment-detail-notes {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 14px 0 4px;
+}
+
+.appointment-detail-notes p {
+    margin: 0;
+    color: var(--text);
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+

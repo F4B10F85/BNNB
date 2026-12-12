@@ -764,52 +764,70 @@
 
                     <div class="summary-panel">
 
+                       
                         <div class="summary-item">
-
-                            <span class="summary-icon pink">▣</span>
-
+                            <span class="summary-icon pink">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"
+                                    viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="4" width="18" height="18" rx="2"/>
+                                    <path d="M16 2v4M8 2v4M3 10h18"/>
+                                    <path d="M8 14h.01M12 14h.01M16 14h.01"/>
+                                </svg>
+                            </span>
                             <div>
                                 <span>Appuntamenti oggi</span>
                                 <strong id="today-total">8</strong>
                             </div>
-
                         </div>
 
-
                         <div class="summary-item">
-
-                            <span class="summary-icon green">✓</span>
-
+                            <span class="summary-icon green">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"
+                                    viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="4" width="18" height="18" rx="2"/>
+                                    <path d="M16 2v4M8 2v4M3 10h18"/>
+                                    <path d="m9 16 2 2 4-4"/>
+                                </svg>
+                            </span>
                             <div>
                                 <span>Confermati</span>
                                 <strong>6</strong>
                             </div>
-
                         </div>
 
-
                         <div class="summary-item">
-
-                            <span class="summary-icon yellow">◷</span>
-
+                            <span class="summary-icon yellow">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"
+                                    viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <path d="M12 6v6l4 2"/>
+                                </svg>
+                            </span>
                             <div>
                                 <span>In attesa</span>
                                 <strong>2</strong>
                             </div>
-
                         </div>
 
-
                         <div class="summary-item">
-
-                            <span class="summary-icon purple">♙</span>
-
+                            <span class="summary-icon purple">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"
+                                    viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                                    <circle cx="9" cy="7" r="4"/>
+                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+                                </svg>
+                            </span>
                             <div>
                                 <span>Operatrici in servizio</span>
                                 <strong>2</strong>
                             </div>
-
                         </div>
+
 
                     </div>
 
@@ -864,8 +882,8 @@
                 <div class="modal-header">
 
                     <div>
-                        <h2>Nuovo appuntamento</h2>
-                        <p>Inserisci i dati della prenotazione</p>
+                        <h2 id="appointment-modal-title">Nuovo appuntamento</h2>
+                        <p id="appointment-modal-description">Inserisci i dati della prenotazione</p>
                     </div>
 
                     <button type="button" class="modal-close"
@@ -957,7 +975,7 @@
                             Annulla
                         </button>
 
-                        <button type="submit" class="primary-button">
+                        <button type="submit" class="primary-button" id="save-appointment-button">
                             Salva appuntamento
                         </button>
 
@@ -972,7 +990,26 @@
 
     </div>
 
+    <div class="modal-overlay" id="appointment-detail-modal" aria-hidden="true">
+        <div class="appointment-modal appointment-detail-modal">
+            <div class="modal-header">
+                <div>
+                    <h2>Dettaglio appuntamento</h2>
+                    <p>Riepilogo della prenotazione</p>
+                </div>
+                <button type="button" class="modal-close" id="close-appointment-detail"
+                    aria-label="Chiudi">×</button>
+            </div>
 
+            <div id="appointment-detail-content" class="appointment-detail-content"></div>
+
+            <div class="modal-actions">
+                <button type="button" class="primary-button" id="edit-appointment-button">
+                    Modifica appuntamento
+                </button>
+            </div>
+        </div>
+    </div>
 
 
     <!-- MODALE NUOVA / MODIFICA CLIENTE -->

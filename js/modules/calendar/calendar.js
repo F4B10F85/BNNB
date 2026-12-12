@@ -37,6 +37,14 @@ const serviceSelect = document.getElementById("service-name");
 const durationSelect = document.getElementById("appointment-duration");
 const customerSelect = document.getElementById("customer-select");
 
+const appointmentDetailModal = document.getElementById("appointment-detail-modal");
+const appointmentDetailContent = document.getElementById("appointment-detail-content");
+const closeAppointmentDetailButton = document.getElementById("close-appointment-detail");
+const editAppointmentButton = document.getElementById("edit-appointment-button");
+
+let editingAppointmentId = null;
+let viewingAppointmentId = null;
+
 
 /* ============================================
    OPERATRICI DINAMICHE
@@ -326,6 +334,7 @@ function createAppointmentElement(appointment) {
     element.style.height = `${Math.max(height - 3, 25)}px`;
 
     element.draggable = true;
+    element.style.cursor = "pointer";
     element.dataset.id = appointment.id;
 
     const assignedOperator = settingsApi?.getOperatorById(
@@ -355,18 +364,8 @@ function createAppointmentElement(appointment) {
     });
 
     element.addEventListener("click", event => {
-
         event.stopPropagation();
-
-        alert(
-            `Appuntamento\n\n` +
-            `Cliente: ${appointment.customer}\n` +
-            `Servizio: ${appointment.service}\n` +
-            `Data: ${appointment.date}\n` +
-            `Ora: ${appointment.time}\n` +
-            `Operatrice: ${getOperatorName(appointment.operator)}`
-        );
-
+        openAppointmentDetails(appointment);
     });
 
     return element;
@@ -615,6 +614,8 @@ function renderListView() {
                 <span>${appointment.date} · ${escapeCalendarText(getOperatorName(appointment.operator))}</span>
             </div>
         `;
+        row.addEventListener("click", () => openAppointmentDetails(appointment));
+        row.style.cursor = "pointer";
 
         calendarGrid.appendChild(row);
 
@@ -706,6 +707,11 @@ function renderMonthView() {
 
             event.style.borderLeft =
                 `3px solid ${getOperatorColor(assignedOperator)}`;
+            event.style.cursor = "pointer";
+            event.addEventListener("click", clickEvent => {
+                clickEvent.stopPropagation();
+                openAppointmentDetails(appointment);
+            });
 
             cell.appendChild(event);
 
@@ -744,30 +750,160 @@ export function renderCalendar() {
 
 
 
-function openModal(selectedClientId = "") {
+function openModal(selectedClientId = "", appointment = null) {
 
+    editingAppointmentId = appointment?.id ?? null;
     appointmentForm.reset();
-    clientsApi.populateAppointmentCustomerSelect(selectedClientId);
+
+    let selectedClient = selectedClientId
+        ? state.clients.find(client => client.id === selectedClientId)
+        : null;
+
+    if (appointment) {
+        selectedClient = state.clients.find(client =>
+            client.id === appointment.clientId
+        ) || state.clients.find(client =>
+            `${client.firstName} ${client.lastName}`.trim().toLowerCase() ===
+            String(appointment.customer).trim().toLowerCase()
+        ) || null;
+    }
+
+    clientsApi.populateAppointmentCustomerSelect(
+        selectedClient?.id ?? selectedClientId
+    );
+
+    // Se l'appuntamento dimostrativo non è collegato a un'anagrafica,
+    // manteniamo il nominativo originale selezionabile senza inventare una cliente.
+    if (appointment && !selectedClient) {
+        const legacyCustomerOption = document.createElement("option");
+        legacyCustomerOption.value = "__legacy_customer__";
+        legacyCustomerOption.textContent = `${appointment.customer} · anagrafica non collegata`;
+        customerSelect.appendChild(legacyCustomerOption);
+        customerSelect.value = "__legacy_customer__";
+    }
+
     servicesApi.populateAppointmentServiceSelect();
+
+    const service = appointment
+        ? state.services.find(item => item.id === appointment.serviceId)
+            || state.services.find(item => item.name === appointment.service)
+        : null;
+
+    if (appointment) {
+        const serviceValue = service?.id ?? "__legacy_service__";
+        if (service && !service.active) {
+            const inactiveServiceOption = document.createElement("option");
+            inactiveServiceOption.value = service.id;
+            inactiveServiceOption.textContent = `${service.name} · disattivato`;
+            inactiveServiceOption.disabled = true;
+            serviceSelect.appendChild(inactiveServiceOption);
+        } else if (!service) {
+            const legacyServiceOption = document.createElement("option");
+            legacyServiceOption.value = serviceValue;
+            legacyServiceOption.textContent = appointment.service;
+            serviceSelect.appendChild(legacyServiceOption);
+        }
+        serviceSelect.value = serviceValue;
+    }
+
+    renderOperatorSelects();
+
+    if (appointment?.operator) {
+        const operator = settingsApi?.getOperatorById(appointment.operator);
+        const isActive = getActiveOperators().some(item => item.id === appointment.operator);
+        if (operator && !isActive) {
+            const inactiveOperatorOption = document.createElement("option");
+            inactiveOperatorOption.value = appointment.operator;
+            inactiveOperatorOption.textContent = `${getOperatorName(appointment.operator)} · disattivata`;
+            inactiveOperatorOption.disabled = true;
+            appointmentOperatorSelect.appendChild(inactiveOperatorOption);
+        }
+        appointmentOperatorSelect.value = appointment.operator;
+    }
+
+    if (appointment) {
+        document.getElementById("appointment-date").value = appointment.date;
+        document.getElementById("appointment-time").value = appointment.time;
+        durationSelect.value = appointment.duration;
+        document.getElementById("appointment-notes").value = appointment.notes ?? "";
+        document.getElementById("appointment-modal-title").textContent = "Modifica appuntamento";
+        document.getElementById("appointment-modal-description").textContent =
+            "Modifica i dati della prenotazione";
+        document.getElementById("save-appointment-button").textContent = "Salva modifiche";
+    } else {
+        document.getElementById("appointment-modal-title").textContent = "Nuovo appuntamento";
+        document.getElementById("appointment-modal-description").textContent =
+            "Inserisci i dati della prenotazione";
+        document.getElementById("save-appointment-button").textContent = "Salva appuntamento";
+    }
 
     modal.classList.add("open");
     modal.setAttribute("aria-hidden", "false");
-
-    document.getElementById("appointment-date").value =
-        dateKey(state.currentDate);
-
 }
 
 function closeModal() {
-
     modal.classList.remove("open");
     modal.setAttribute("aria-hidden", "true");
-
     appointmentForm.reset();
-
+    editingAppointmentId = null;
 }
 
+function closeAppointmentDetails() {
+    appointmentDetailModal.classList.remove("open");
+    appointmentDetailModal.setAttribute("aria-hidden", "true");
+    viewingAppointmentId = null;
+}
 
+function formatAppointmentDate(value) {
+    if (!value) return "Data non disponibile";
+    const date = new Date(`${value}T12:00:00`);
+    return new Intl.DateTimeFormat("it-IT", {
+        weekday: "long", day: "numeric", month: "long", year: "numeric"
+    }).format(date);
+}
+
+function getAppointmentStatusLabel(status) {
+    const labels = {
+        confirmed: "Confermato",
+        pending: "In attesa",
+        completed: "Completato",
+        cancelled: "Annullato",
+        unassigned: "Da assegnare"
+    };
+    return labels[status] ?? status ?? "Non specificato";
+}
+
+function openAppointmentDetails(appointment) {
+    viewingAppointmentId = appointment.id;
+    const endMinutes = Number(appointment.time.slice(0, 2)) * 60
+        + Number(appointment.time.slice(3, 5)) + Number(appointment.duration || 0);
+    const endTime = `${String(Math.floor(endMinutes / 60)).padStart(2, "0")}:${String(endMinutes % 60).padStart(2, "0")}`;
+
+    const rows = [
+        ["Cliente", appointment.customer || "Non specificata"],
+        ["Servizio", appointment.service || "Non specificato"],
+        ["Data", formatAppointmentDate(appointment.date)],
+        ["Orario", `${appointment.time} – ${endTime}`],
+        ["Durata", `${appointment.duration} minuti`],
+        ["Operatrice", getOperatorName(appointment.operator)],
+        ["Stato", getAppointmentStatusLabel(appointment.status)]
+    ];
+
+    appointmentDetailContent.innerHTML = rows.map(([label, value]) => `
+        <div class="appointment-detail-row">
+            <span>${escapeCalendarText(label)}</span>
+            <strong>${escapeCalendarText(value)}</strong>
+        </div>
+    `).join("") + (appointment.notes ? `
+        <div class="appointment-detail-notes">
+            <span>Note</span>
+            <p>${escapeCalendarText(appointment.notes)}</p>
+        </div>
+    ` : "");
+
+    appointmentDetailModal.classList.add("open");
+    appointmentDetailModal.setAttribute("aria-hidden", "false");
+}
 
 
 
@@ -837,6 +973,17 @@ export function initializeCalendar({
         if (event.target === modal) closeModal();
     });
 
+    closeAppointmentDetailButton.addEventListener("click", closeAppointmentDetails);
+    appointmentDetailModal.addEventListener("click", event => {
+        if (event.target === appointmentDetailModal) closeAppointmentDetails();
+    });
+    editAppointmentButton.addEventListener("click", () => {
+        const appointment = state.appointments.find(item => item.id === viewingAppointmentId);
+        if (!appointment) return;
+        closeAppointmentDetails();
+        openModal("", appointment);
+    });
+
     serviceSelect.addEventListener("change", () => {
         const selectedService = servicesApi.getActiveServiceById(serviceSelect.value);
         if (selectedService) {
@@ -849,25 +996,47 @@ export function initializeCalendar({
     appointmentForm.addEventListener("submit", event => {
         event.preventDefault();
 
-        const selectedClient = state.clients.find(client => client.id === customerSelect.value);
+        const existingAppointment = editingAppointmentId
+            ? state.appointments.find(item => item.id === editingAppointmentId)
+            : null;
+        const customerValue = customerSelect.value;
+        const selectedClient = state.clients.find(client => client.id === customerValue);
         const customer = selectedClient
             ? `${selectedClient.firstName} ${selectedClient.lastName}`
-            : "";
-        const selectedService = servicesApi.getActiveServiceById(serviceSelect.value);
-        const service = selectedService ? selectedService.name : "";
+            : (customerValue === "__legacy_customer__" && existingAppointment
+                ? existingAppointment.customer
+                : "");
+        const serviceValue = serviceSelect.value;
+        const selectedService = state.services.find(item => item.id === serviceValue);
+        const isLegacyService = serviceValue === "__legacy_service__";
+        const service = selectedService?.name
+            ?? (isLegacyService && existingAppointment ? existingAppointment.service : "");
         const date = document.getElementById("appointment-date").value;
         const time = document.getElementById("appointment-time").value;
         const duration = Number(durationSelect.value);
-        const operator = document.getElementById("appointment-operator").value;
+        const operator = appointmentOperatorSelect.value;
         const notes = document.getElementById("appointment-notes").value.trim();
 
-        if (!customer || !selectedService || !date || !time || !duration) {
+        if (!customer || !service || !date || !time || !duration) {
             alert("Compila tutti i campi obbligatori.");
             return;
         }
 
         if (!operator) {
-            alert("In questa versione dimostrativa seleziona un'operatrice.");
+            alert("Seleziona un'operatrice.");
+            return;
+        }
+
+        const operatorIsActive = getActiveOperators().some(item => item.id === operator);
+        if (!operatorIsActive && operator !== existingAppointment?.operator) {
+            alert("Non puoi assegnare un nuovo appuntamento a un'operatrice disattivata.");
+            return;
+        }
+
+        if (selectedService && !selectedService.active
+            && selectedService.id !== existingAppointment?.serviceId
+            && selectedService.name !== existingAppointment?.service) {
+            alert("Non puoi assegnare un servizio disattivato a un appuntamento.");
             return;
         }
 
@@ -880,24 +1049,51 @@ export function initializeCalendar({
             return;
         }
 
-        state.appointments.push({
-            id: `appointment-${Date.now()}`,
+        const hasConflict = state.appointments.some(item => {
+            if (item.id === existingAppointment?.id
+                || item.date !== date
+                || item.operator !== operator
+                || item.status === "cancelled") return false;
+
+            const [otherHours, otherMinutes] = item.time.split(":").map(Number);
+            const otherStart = otherHours * 60 + otherMinutes;
+            const otherEnd = otherStart + Number(item.duration);
+            return startMinutes < otherEnd && endMinutes > otherStart;
+        });
+
+        if (hasConflict) {
+            alert("Questa operatrice ha già un appuntamento in quell'orario. Scegli un altro orario o un'altra operatrice.");
+            return;
+        }
+
+        const updatedAppointment = {
+            ...(existingAppointment ?? {}),
+            id: existingAppointment?.id ?? `appointment-${Date.now()}`,
             date,
             time,
             duration,
             customer,
-            clientId: selectedClient.id,
+            clientId: selectedClient?.id ?? existingAppointment?.clientId ?? null,
             service,
-            serviceId: selectedService.id,
+            serviceId: selectedService?.id ?? existingAppointment?.serviceId ?? null,
             operator,
             notes,
-            status: "confirmed"
-        });
+            status: existingAppointment?.status ?? "confirmed"
+        };
+
+        if (existingAppointment) {
+            const appointmentIndex = state.appointments.findIndex(
+                item => item.id === existingAppointment.id
+            );
+            state.appointments[appointmentIndex] = updatedAppointment;
+        } else {
+            state.appointments.push(updatedAppointment);
+        }
 
         state.currentDate = new Date(`${date}T12:00:00`);
         closeModal();
         renderCalendar();
-    });
+    });;
 
     window.addEventListener("resize", () => renderCalendar());
 
