@@ -12,6 +12,7 @@ import { initializeInventory } from "./modules/inventory/inventory.js";
 import { initializeSettings } from "./modules/settings/settings.js";
 import { initializeCalendar, renderCalendar } from "./modules/calendar/calendar.js";
 import { initializeStatistics } from "./modules/statistics/statistics.js";
+import { initializePurchases } from "./modules/purchases/purchases.js";
 
 // Carica i dati dimostrativi iniziali del calendario.
 state.appointments = createDemoAppointments(state.currentDate);
@@ -38,6 +39,9 @@ const settingsModule = initializeSettings();
 // Avvia il modulo Magazzino. In questa versione i dati sono in memoria.
 const inventoryModule = initializeInventory({ settingsApi: settingsModule });
 
+// Acquisti utilizza il catalogo articoli e registra i carichi tramite Magazzino.
+const purchasesModule = initializePurchases({ inventoryApi: inventoryModule });
+
 // Avvia il Calendario passando le funzioni necessarie per clienti e servizi.
 calendarModule = initializeCalendar({
     clientsApi: clientsModule,
@@ -57,7 +61,8 @@ initializeNavigation({
     onServicesEnter: servicesModule.render,
     onInventoryEnter: inventoryModule.render,
     onSettingsEnter: settingsModule.render,
-    onStatisticsEnter: statisticsModule.render
+    onStatisticsEnter: statisticsModule.render,
+    onPurchasesEnter: purchasesModule.render
 });
 
 // Disegna i contenuti iniziali senza cambiare la pagina Dashboard predefinita.

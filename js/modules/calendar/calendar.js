@@ -316,29 +316,22 @@ function getServiceClass(service) {
    CREAZIONE APPUNTAMENTO GRAFICO
 ============================================ */
 
-function createAppointmentElement(appointment, layout = { lane: 0, laneCount: 1 }) {
+function createAppointmentElement(appointment) {
+
     const element = document.createElement("div");
 
     const [hours, minutes] = appointment.time.split(":").map(Number);
+
     const totalMinutes = hours * 60 + minutes;
     const startMinutes = START_HOUR * 60;
 
     const top = ((totalMinutes - startMinutes) / 60) * SLOT_HEIGHT;
     const height = (appointment.duration / 60) * SLOT_HEIGHT;
 
-    const laneCount = Math.max(1, layout.laneCount);
-    const laneWidth = 100 / laneCount;
-
     element.className = `appointment ${getServiceClass(appointment.service)}`;
 
     element.style.top = `${top}px`;
     element.style.height = `${Math.max(height - 3, 25)}px`;
-
-    // Posizione e larghezza calcolate in base alle sovrapposizioni.
-    element.style.left = `calc(${layout.lane * laneWidth}% + 5px)`;
-    element.style.width = `calc(${laneWidth}% - 10px)`;
-    element.style.right = "auto";
-    element.style.boxSizing = "border-box";
 
     element.draggable = true;
     element.style.cursor = "pointer";
@@ -358,9 +351,12 @@ function createAppointmentElement(appointment, layout = { lane: 0, laneCount: 1 
     `;
 
     element.addEventListener("dragstart", event => {
+
         state.draggedAppointmentId = appointment.id;
+
         event.dataTransfer.setData("text/plain", appointment.id);
         event.dataTransfer.effectAllowed = "move";
+
     });
 
     element.addEventListener("dragend", () => {
@@ -373,6 +369,7 @@ function createAppointmentElement(appointment, layout = { lane: 0, laneCount: 1 
     });
 
     return element;
+
 }
 
 
@@ -406,72 +403,6 @@ function createTimeColumn() {
 
 }
 
-function getAppointmentMinutes(appointment) {
-    const [hours, minutes] = String(appointment.time).split(":").map(Number);
-    return hours * 60 + minutes;
-}
-
-function calculateAppointmentLanes(appointments) {
-    const sorted = [...appointments].sort((a, b) => {
-        return getAppointmentMinutes(a) - getAppointmentMinutes(b)
-            || (Number(b.duration) || 0) - (Number(a.duration) || 0);
-    });
-
-    const clusters = [];
-    let currentCluster = [];
-    let clusterEnd = -Infinity;
-
-    // Raggruppa gli appuntamenti che si sovrappongono nel tempo.
-    sorted.forEach(appointment => {
-        const start = getAppointmentMinutes(appointment);
-        const end = start + Math.max(1, Number(appointment.duration) || 0);
-
-        if (currentCluster.length > 0 && start >= clusterEnd) {
-            clusters.push(currentCluster);
-            currentCluster = [];
-            clusterEnd = -Infinity;
-        }
-
-        currentCluster.push(appointment);
-        clusterEnd = Math.max(clusterEnd, end);
-    });
-
-    if (currentCluster.length > 0) {
-        clusters.push(currentCluster);
-    }
-
-    const layouts = new Map();
-
-    clusters.forEach(cluster => {
-        const laneEndTimes = [];
-        const assignments = [];
-
-        cluster.forEach(appointment => {
-            const start = getAppointmentMinutes(appointment);
-            const end = start + Math.max(1, Number(appointment.duration) || 0);
-
-            // Cerca una colonna libera da riutilizzare.
-            let lane = laneEndTimes.findIndex(laneEnd => laneEnd <= start);
-
-            if (lane === -1) {
-                lane = laneEndTimes.length;
-                laneEndTimes.push(end);
-            } else {
-                laneEndTimes[lane] = end;
-            }
-
-            assignments.push({ appointment, lane });
-        });
-
-        const laneCount = Math.max(1, laneEndTimes.length);
-
-        assignments.forEach(({ appointment, lane }) => {
-            layouts.set(appointment.id, { lane, laneCount });
-        });
-    });
-
-    return layouts;
-}
 
 /* ============================================
    COLONNA GIORNALIERA
@@ -505,14 +436,10 @@ function createDayColumn(date, mobileActive = false) {
     body.className = "day-body";
 
     const dayAppointments = getAppointmentsForDate(date);
-    const appointmentLayouts = calculateAppointmentLanes(dayAppointments);
 
     dayAppointments.forEach(appointment => {
 
-        const layout = appointmentLayouts.get(appointment.id)
-            ?? { lane: 0, laneCount: 1 };
-
-        const element = createAppointmentElement(appointment, layout);
+        const element = createAppointmentElement(appointment);
 
         body.appendChild(element);
 
@@ -527,7 +454,6 @@ function createDayColumn(date, mobileActive = false) {
         column.classList.remove("drag-over");
     });
 
-    
     body.addEventListener("drop", event => {
 
         event.preventDefault();
@@ -542,8 +468,11 @@ function createDayColumn(date, mobileActive = false) {
         if (!appointment) return;
 
         const rect = body.getBoundingClientRect();
+
         const relativeY = event.clientY - rect.top;
+
         const rawMinutes = (relativeY / SLOT_HEIGHT) * 60;
+
         const snappedMinutes = Math.round(rawMinutes / 30) * 30;
 
         const totalMinutes = START_HOUR * 60 + snappedMinutes;
@@ -551,16 +480,8 @@ function createDayColumn(date, mobileActive = false) {
         const newHours = Math.floor(totalMinutes / 60);
         const newMinutes = totalMinutes % 60;
 
-        const duration = Number(appointment.duration) || 0;
-        const newEnd = totalMinutes + duration;
+        const newEnd = totalMinutes + appointment.duration;
 
-        const newDate = dateKey(date);
-
-        const newTime =
-            `${String(newHours).padStart(2, "0")}:` +
-            `${String(newMinutes).padStart(2, "0")}`;
-
-        // Controllo degli orari di apertura.
         if (
             totalMinutes < START_HOUR * 60 ||
             newEnd > END_HOUR * 60
@@ -569,44 +490,15 @@ function createDayColumn(date, mobileActive = false) {
             return;
         }
 
-        // Controllo sovrapposizioni per la stessa operatrice.
-        // L'appuntamento trascinato viene escluso dal confronto.
-        const hasConflict = state.appointments.some(item => {
+        appointment.date = dateKey(date);
 
-            if (
-                item.id === appointment.id ||
-                item.date !== newDate ||
-                item.operator !== appointment.operator ||
-                item.status === "cancelled"
-            ) {
-                return false;
-            }
-
-            const [otherHours, otherMinutes] = item.time.split(":").map(Number);
-
-            const otherStart = otherHours * 60 + otherMinutes;
-            const otherEnd = otherStart + (Number(item.duration) || 0);
-
-            return totalMinutes < otherEnd && newEnd > otherStart;
-        });
-
-        if (hasConflict) {
-            alert(
-                "Impossibile spostare l'appuntamento: " +
-                "questa operatrice ha già un altro appuntamento " +
-                "in questa fascia oraria."
-            );
-            return;
-        }
-
-        // Lo spostamento viene applicato soltanto se tutti i controlli passano.
-        appointment.date = newDate;
-        appointment.time = newTime;
+        appointment.time =
+            `${String(newHours).padStart(2, "0")}:` +
+            `${String(newMinutes).padStart(2, "0")}`;
 
         renderCalendar();
 
     });
-
 
     column.appendChild(heading);
     column.appendChild(body);
@@ -929,20 +821,28 @@ function openModal(selectedClientId = "", appointment = null) {
         appointmentOperatorSelect.value = appointment.operator;
     }
 
+    // Questi riferimenti sono opzionali perché alcune versioni dell'HTML
+    // non assegnano ID dedicati al titolo, alla descrizione e al pulsante.
+    // In quel caso usiamo gli elementi già presenti nella modale.
+    const modalTitle = document.getElementById("appointment-modal-title")
+        || modal.querySelector(".modal-header h2");
+    const modalDescription = document.getElementById("appointment-modal-description")
+        || modal.querySelector(".modal-header p");
+    const saveAppointmentButton = document.getElementById("save-appointment-button")
+        || appointmentForm.querySelector('button[type="submit"]');
+
     if (appointment) {
         document.getElementById("appointment-date").value = appointment.date;
         document.getElementById("appointment-time").value = appointment.time;
         durationSelect.value = appointment.duration;
         document.getElementById("appointment-notes").value = appointment.notes ?? "";
-        document.getElementById("appointment-modal-title").textContent = "Modifica appuntamento";
-        document.getElementById("appointment-modal-description").textContent =
-            "Modifica i dati della prenotazione";
-        document.getElementById("save-appointment-button").textContent = "Salva modifiche";
+        if (modalTitle) modalTitle.textContent = "Modifica appuntamento";
+        if (modalDescription) modalDescription.textContent = "Modifica i dati della prenotazione";
+        if (saveAppointmentButton) saveAppointmentButton.textContent = "Salva modifiche";
     } else {
-        document.getElementById("appointment-modal-title").textContent = "Nuovo appuntamento";
-        document.getElementById("appointment-modal-description").textContent =
-            "Inserisci i dati della prenotazione";
-        document.getElementById("save-appointment-button").textContent = "Salva appuntamento";
+        if (modalTitle) modalTitle.textContent = "Nuovo appuntamento";
+        if (modalDescription) modalDescription.textContent = "Inserisci i dati della prenotazione";
+        if (saveAppointmentButton) saveAppointmentButton.textContent = "Salva appuntamento";
     }
 
     modal.classList.add("open");

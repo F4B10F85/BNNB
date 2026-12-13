@@ -126,14 +126,35 @@ export function initializeInventory({ settingsApi } = {}) {
         openModal(elements.itemModal);
     }
 
-    function addMovement(item, type, quantity, note, targetQuantity = null) {
+    function addMovement(item, type, quantity, note, targetQuantity = null, purchaseId = null) {
         const previous = item.quantity;
-        const next = type === "adjustment" ? targetQuantity : previous + (type === "load" ? quantity : -quantity);
+
+        const next = type === "adjustment"
+            ? targetQuantity
+            : previous + (type === "load" ? quantity : -quantity);
+
         if (!Number.isFinite(next) || next < 0) return false;
+
         item.quantity = Number(next.toFixed(3));
-        state.movements.unshift({ id: crypto.randomUUID(), itemId: item.id, itemName: item.name, type,
-            quantity: type === "adjustment" ? Number((next - previous).toFixed(3)) : quantity,
-            previous, next: item.quantity, note: note.trim(), operator: "Utente demo", createdAt: new Date().toISOString() });
+
+        state.movements.unshift({
+            id: crypto.randomUUID(),
+            itemId: item.id,
+            itemName: item.name,
+            type,
+            quantity: type === "adjustment"
+                ? Number((next - previous).toFixed(3))
+                : quantity,
+            previous,
+            next: item.quantity,
+            note: note.trim(),
+            operator: "Utente demo",
+            createdAt: new Date().toISOString(),
+
+            // Collega il movimento all'acquisto che lo ha generato.
+            purchaseId
+        });
+
         return true;
     }
 
@@ -244,5 +265,134 @@ export function initializeInventory({ settingsApi } = {}) {
 
     fillCategorySelect(elements.category, true);
     render();
-    return { render, refreshConfiguration };
+
+    function receivePurchaseItem(itemId, quantity, note = "Ricezione acquisto", purchaseId = null) {
+        const item = state.items.find(entry => entry.id === itemId && entry.active);
+        const amount = Number(quantity);
+
+        if (!item || !Number.isFinite(amount) || amount <= 0) {
+            return false;
+        }
+
+        const success = addMovement(
+            item,
+            "load",
+            amount,
+            note,
+            null,
+            purchaseId
+        );
+
+        if (success) render();
+
+        return success;
+    }
+
+    // Elimina tutti i carichi generati da un determinato acquisto.
+    // L'eliminazione è consentita soltanto se non esistono
+    // movimentazioni successive sugli stessi articoli.
+    function deletePurchaseMovements(purchaseId) {
+
+        const linkedMovements = state.movements.filter(
+            movement => movement.purchaseId === purchaseId
+        );
+
+        // Nessun carico associato: non c'è nulla da rimuovere.
+        if (linkedMovements.length === 0) {
+            return { ok: true };
+        }
+
+        // Per sicurezza, questo metodo deve rimuovere soltanto carichi.
+        if (linkedMovements.some(movement => movement.type !== "load")) {
+            return {
+                ok: false,
+                message: "Sono presenti movimenti non compatibili con l'eliminazione."
+            };
+        }
+
+        // Controlla che non esistano movimenti successivi
+        // sugli stessi articoli, estranei all'acquisto da eliminare.
+        for (const movement of linkedMovements) {
+
+            const movementIndex = state.movements.indexOf(movement);
+
+            const hasLaterMovement = state.movements
+                .slice(0, movementIndex)
+                .some(otherMovement =>
+                    otherMovement.itemId === movement.itemId &&
+                    otherMovement.purchaseId !== purchaseId
+                );
+
+            if (hasLaterMovement) {
+                return {
+                    ok: false,
+                    message:
+                        `Non è possibile eliminare questo acquisto perché l'articolo "${movement.itemName}" ha già subito altre movimentazioni successive.`
+                };
+            }
+        }
+
+        // Calcola le quantità da sottrarre per ogni articolo.
+        const quantitiesToRemove = new Map();
+
+        for (const movement of linkedMovements) {
+            const current = quantitiesToRemove.get(movement.itemId) || 0;
+
+            quantitiesToRemove.set(
+                movement.itemId,
+                current + movement.quantity
+            );
+        }
+
+        // Verifica tutte le giacenze prima di modificare qualsiasi dato.
+        for (const [itemId, quantity] of quantitiesToRemove) {
+
+            const item = state.items.find(entry => entry.id === itemId);
+
+            if (!item || item.quantity - quantity < -0.0005) {
+                return {
+                    ok: false,
+                    message: "Non è possibile ripristinare correttamente tutte le giacenze."
+                };
+            }
+        }
+
+        // Ripristina le giacenze.
+        for (const [itemId, quantity] of quantitiesToRemove) {
+
+            const item = state.items.find(entry => entry.id === itemId);
+
+            item.quantity = Number(
+                (item.quantity - quantity).toFixed(3)
+            );
+        }
+
+        // Rimuove i movimenti collegati all'acquisto.
+        const movementIds = new Set(
+            linkedMovements.map(movement => movement.id)
+        );
+
+        state.movements = state.movements.filter(
+            movement => !movementIds.has(movement.id)
+        );
+
+        render();
+
+        return { ok: true };
+    }
+    
+
+    function getItems({ includeInactive = false } = {}) {
+        return state.items
+            .filter(item => includeInactive || item.active)
+            .map(item => ({ ...item }));
+    }
+
+    return {
+        render,
+        refreshConfiguration,
+        receivePurchaseItem,
+        deletePurchaseMovements,
+        getItems
+    };    
 }
