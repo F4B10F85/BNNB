@@ -1,0 +1,71 @@
+:root{--ink:#463b3b;--muted:#8d7e7d;--rose:#d49aa8;--mauve:#a89abc;--cream:#f8f2ef;--paper:#fffdfb;--line:#eee3df;--dark:#554448;--green:#718879}
+*{box-sizing:border-box}
+html{min-height:100%;background:var(--cream)}
+body{margin:0;min-height:100%;background:var(--cream);color:var(--ink);font-family:"Ebrima","Segoe UI",sans-serif;font-size:15px}
+button,input{font:inherit}button{cursor:pointer}
+.app-shell{max-width:1440px;margin:auto;background:var(--paper);min-height:100vh;box-shadow:0 0 70px #604b4510}
+.welcome-screen{min-height:100vh;min-height:100svh;display:none;flex-direction:column;justify-content:space-between;padding:clamp(16px,3vh,32px) clamp(18px,4vw,48px) max(22px,env(safe-area-inset-bottom));background:linear-gradient(180deg,#fffdfb 0%,#f8f2ef 100%)}
+.welcome-screen.active{display:flex}
+.welcome-image-wrap{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.welcome-image{display:block;width:min(100%,1120px);height:auto;max-height:calc(100svh - 125px);object-fit:contain;object-position:center}
+.welcome-actions{width:100%;display:flex;justify-content:center;flex:0 0 auto;padding-top:18px}
+.button{border:0;min-height:48px;padding:0 22px;display:inline-flex;align-items:center;justify-content:center;gap:22px;font-size:11px;letter-spacing:.5px;font-weight:700;transition:background .2s,transform .2s}
+.button span{font-size:17px}.button-dark{background:var(--dark);color:white}.button-dark:hover:not(:disabled){background:#735a62;transform:translateY(-1px)}.button-light{background:#f4ece9;color:#66565a}.button:disabled{opacity:.38;cursor:not-allowed}
+.welcome-button{width:min(100%,440px);min-height:58px;padding:0 20px;letter-spacing:1px;font-size:11px;box-shadow:0 8px 22px #55444820}
+.booking-screen{display:none;min-height:100vh;background:#fffdfb}
+.booking-screen.active{display:block}
+.booking-topbar{height:78px;padding:0 clamp(20px,7.2%,100px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:#fffdfbf2}
+.brand{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}
+.brand-mark{width:43px;height:43px;border:1px solid var(--rose);border-radius:50%;display:grid;place-items:center;color:#b87989;font-family:"Ebrima","Segoe UI",sans-serif;font-size:19px;font-weight:600}
+.brand-copy{display:grid;gap:3px;letter-spacing:2px;font-size:11px}.brand-copy small{font-size:8px;letter-spacing:2.1px;color:var(--muted)}
+.back-home-button{border:0;background:transparent;color:#806e6c;font-size:12px;padding:10px 0}.back-home-button:hover{color:#b77e8d}
+.eyebrow{font-size:9px;letter-spacing:2px;font-weight:700;color:#a27f83}
+.booking-area{padding:80px 8% 100px;background:#fffdfb}
+.section-heading{display:flex;justify-content:space-between;align-items:end;margin-bottom:48px}.section-heading h2{font-family:"Ebrima","Segoe UI",sans-serif;font-size:49px;font-weight:500;line-height:1.04;margin:15px 0 0}.section-heading h2 em,.success-step h3 em{color:#b77e8d;font-weight:500}.section-heading>p{max-width:280px;color:var(--muted);line-height:1.7;font-size:13px;margin:0 0 5px}
+.booking-layout{display:grid;grid-template-columns:190px minmax(0,1fr);gap:35px;align-items:start}
+.step-rail{border-left:1px solid var(--line);display:grid;gap:0}.step-item{padding:14px 0 14px 20px;display:flex;align-items:center;gap:13px;color:#b7a9a7;position:relative;font-size:11px}.step-item span{font-size:9px;letter-spacing:1px}.step-item b{font-weight:500}.step-item.active{color:#76545f}.step-item.active:before{content:"";position:absolute;left:-2px;top:0;bottom:0;width:3px;background:var(--rose)}
+.booking-card{border:1px solid var(--line);background:#fff;padding:42px 45px;min-height:475px;box-shadow:0 16px 45px #604b4508}
+.booking-step{display:none}.booking-step.active{display:block;animation:fade .25s ease}@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.step-title{margin-bottom:28px}.step-title h3,.success-step h3{font-family:"Ebrima","Segoe UI",sans-serif;font-size:34px;font-weight:500;line-height:1.04;margin:10px 0}.step-title p{color:var(--muted);font-size:13px;margin:0}
+.service-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.service-option{border:1px solid var(--line);background:#fffdfb;padding:18px 18px 17px;text-align:left;min-height:114px;position:relative;transition:.2s;color:var(--ink)}.service-option:hover{border-color:#d6b0b7}.service-option.selected{border-color:#c38d9b;background:#fbf4f3;box-shadow:inset 0 0 0 1px #c38d9b}.service-option strong{display:block;font-family:"Ebrima","Segoe UI",sans-serif;font-size:19px;font-weight:500;margin-bottom:8px}.service-option small{display:block;color:var(--muted);line-height:1.5;font-size:11px;padding-right:25px}.service-option .duration{position:absolute;right:15px;top:17px;color:#a47b85;font-size:10px}
+.step-actions{display:flex;justify-content:space-between;align-items:center;margin-top:32px;gap:15px}.muted{color:#a39794;font-size:10px}
+.availability-layout{display:grid;grid-template-columns:1fr 1fr;gap:35px}.field-label{font-size:9px;letter-spacing:1.8px;color:#a27f83;font-weight:700;display:block;margin-bottom:13px}.date-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.date-option{border:1px solid var(--line);background:white;padding:11px 8px;text-align:center;color:var(--ink)}.date-option span{display:block}.date-option .day-name{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}.date-option .day-number{font-family:"Ebrima","Segoe UI",sans-serif;font-size:24px;margin:4px 0}.date-option .month-name{font-size:9px;color:var(--muted)}.date-option.selected{background:#f8eeee;border-color:#c38d9b}
+.slot-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.slot-option{border:1px solid var(--line);background:#fff;padding:11px 5px;color:#6b5b5d;font-size:12px}.slot-option.selected{background:var(--dark);border-color:var(--dark);color:white}.empty-note{font-size:12px;color:#a39794;line-height:1.6}
+.customer-form{max-width:560px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.form-grid label{font-size:10px;letter-spacing:.5px;color:#806e6c;display:grid;gap:8px}.form-grid .full{grid-column:1/-1}.form-grid input{height:47px;border:1px solid var(--line);background:#fffdfb;padding:0 13px;color:var(--ink);outline:none}.form-grid input:focus{border-color:#c38d9b;box-shadow:0 0 0 3px #d49aa81c}.privacy-note{font-size:10px;line-height:1.6;color:#9a8c89;margin-top:18px}
+.summary-card{background:#faf5f2;border:1px solid #f0e5e0;padding:23px 25px;display:grid;grid-template-columns:1fr 1fr;gap:20px}.summary-item small{display:block;color:#a27f83;font-size:9px;letter-spacing:1.4px;margin-bottom:7px}.summary-item strong{font-family:"Ebrima","Segoe UI",sans-serif;font-size:18px;font-weight:500}.summary-item.full{grid-column:1/-1}
+.success-step{text-align:center;padding:18px 5%}.success-icon{width:54px;height:54px;margin:0 auto 22px;border:1px solid #a9b9a7;color:#718879;border-radius:50%;display:grid;place-items:center;font-size:23px}.success-step h3{font-size:43px;margin:15px 0}.success-step>p{max-width:430px;margin:0 auto 25px;color:var(--muted);line-height:1.7;font-size:13px}.success-step .summary-card{text-align:left;margin-bottom:24px}
+.toast{position:fixed;left:50%;bottom:25px;transform:translate(-50%,20px);background:#554448;color:white;padding:12px 18px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:10;max-width:calc(100vw - 32px);text-align:center}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:850px){.booking-area{padding:65px 5% 80px}.booking-layout{grid-template-columns:1fr;gap:20px}.step-rail{display:flex;border-left:0;border-bottom:1px solid var(--line);overflow:auto}.step-item{padding:12px 13px;white-space:nowrap}.step-item.active:before{left:0;right:0;top:auto;bottom:-1px;width:auto;height:3px}.booking-card{padding:32px 28px}.section-heading{gap:20px}.section-heading h2{font-size:42px}}
+@media(max-width:600px){.welcome-screen{padding:12px 14px max(18px,env(safe-area-inset-bottom))}.welcome-image{width:100%;max-height:calc(100svh - 105px)}.welcome-actions{padding-top:12px}.welcome-button{min-height:58px;width:100%;font-size:10px;letter-spacing:.7px}.booking-topbar{height:68px;padding:0 18px}.brand{gap:9px}.brand-mark{width:38px;height:38px;font-size:17px}.brand-copy{font-size:10px;letter-spacing:1.5px}.brand-copy small{font-size:7px;letter-spacing:1.5px}.back-home-button{font-size:11px}.booking-area{padding:48px 18px 65px}.section-heading{display:block;margin-bottom:30px}.section-heading h2{font-size:39px}.section-heading>p{margin-top:14px}.booking-card{padding:25px 18px;min-height:0}.step-title h3{font-size:29px}.service-list{grid-template-columns:1fr}.service-option{min-height:98px}.availability-layout{grid-template-columns:1fr;gap:25px}.date-list{grid-template-columns:repeat(3,minmax(0,1fr))}.slot-list{grid-template-columns:repeat(3,minmax(0,1fr))}.step-actions{align-items:stretch}.step-actions .button{padding:0 14px;gap:10px;font-size:10px}.muted{max-width:115px;line-height:1.5}.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}.summary-card{padding:17px;gap:16px}.summary-item strong{font-size:16px}.success-step{padding:10px 0}.success-step h3{font-size:37px}}
+@media(max-width:360px){.step-item{padding:11px 9px;gap:7px;font-size:10px}.step-item span{font-size:8px}.booking-card{padding:22px 14px}.date-list,.slot-list{gap:6px}.date-option{padding:10px 5px}}
+/* Elementi introduttivi sopra il pulsante di prenotazione */
+/* Disposizione verticale: scritta sopra, pulsante sotto */
+.welcome-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    gap: 18px;
+}
+
+/* Scritta introduttiva */
+.welcome-message {
+    position: absolute;
+    top: 80%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: #ad7a94d0;
+    width: 100%;
+    margin: 0;
+    text-align: center;
+    font-family: "Ebrima", "Segoe UI", sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+
+}
+
+/* Pulsante */
+.welcome-button {
+    width: 100%;
+}

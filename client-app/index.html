@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f2ef">
+  <meta name="description" content="Prenota il tuo appuntamento da BN - Nail & Beauty.">
+  <title>BN | Nail & Beauty</title>
+  <link rel="stylesheet" href="css/client-app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <main>
+      <!-- Prima schermata: immagine del brand e pulsante di accesso alla prenotazione. -->
+        <section class="welcome-screen active" id="home-screen" aria-label="Benvenuta da BN Nail & Beauty">
+
+            <div class="welcome-image-wrap">
+                <img
+                    class="welcome-image"
+                    src="IMAGES/solo_immagine_BN_v01.png"
+                    alt="Benedetta Nolli Nail & Beauty"
+                >
+            </div>
+
+            <div class="welcome-actions">
+                
+                <p class="welcome-message">
+                    <strong>il tuo salone di bellezza<br>
+                    in un'unica app</strong>
+                </p>
+                
+
+                <button class="button button-dark welcome-button" id="start-booking" type="button">
+                    PRENOTA IL TUO APPUNTAMENTO <span aria-hidden="true">↗</span>
+                </button>
+
+            </div>
+
+        </section>
+
+      <!-- Seconda schermata: qui si svolgono tutti e quattro i passaggi. -->
+      <section class="booking-screen" id="booking-screen" aria-label="Prenotazione appuntamento" aria-hidden="true">
+        <header class="booking-topbar">
+          <a class="brand" href="#" aria-label="BN Nail and Beauty, pagina iniziale" id="booking-brand-home">
+            <span class="brand-mark">BN</span>
+            <span class="brand-copy"><strong>NAIL & BEAUTY</strong><small>PRENOTAZIONI ONLINE</small></span>
+          </a>
+          <button class="back-home-button" id="back-home" type="button">← <span>Pagina iniziale</span></button>
+        </header>
+
+        <section class="booking-area" id="booking-area">
+          <div class="section-heading">
+            <div><span class="eyebrow">PRENOTA ONLINE</span><h2>Il tuo prossimo<br><em>appuntamento.</em></h2></div>
+            <p>Segui i passaggi e trova la disponibilità più adatta a te.</p>
+          </div>
+
+          <div class="booking-layout">
+            <nav class="step-rail" aria-label="Fasi della prenotazione">
+              <div class="step-item active" data-step-indicator="1"><span>01</span><b>Trattamento</b></div>
+              <div class="step-item" data-step-indicator="2"><span>02</span><b>Data e ora</b></div>
+              <div class="step-item" data-step-indicator="3"><span>03</span><b>I tuoi dati</b></div>
+              <div class="step-item" data-step-indicator="4"><span>04</span><b>Conferma</b></div>
+            </nav>
+
+            <div class="booking-card">
+              <section class="booking-step active" data-step="1">
+                <div class="step-title"><span class="eyebrow">PASSAGGIO 01</span><h3>Scegli il trattamento</h3><p>Seleziona il servizio che desideri prenotare.</p></div>
+                <div class="service-list" id="service-list"></div>
+                <div class="step-actions"><span class="muted">La durata viene calcolata automaticamente.</span><button class="button button-dark" id="to-date" disabled>Continua <span>→</span></button></div>
+              </section>
+
+              <section class="booking-step" data-step="2">
+                <div class="step-title"><span class="eyebrow">PASSAGGIO 02</span><h3>Quando vuoi venire?</h3><p>Scegli una data e uno degli orari disponibili.</p></div>
+                <div class="availability-layout">
+                  <div><label class="field-label">GIORNO DISPONIBILE</label><div class="date-list" id="date-list"></div></div>
+                  <div><label class="field-label">ORARI DISPONIBILI</label><div class="slot-list" id="slot-list"><p class="empty-note">Seleziona prima un giorno.</p></div></div>
+                </div>
+                <div class="step-actions"><button class="button button-light" data-back="1">← Indietro</button><button class="button button-dark" id="to-customer" disabled>Continua <span>→</span></button></div>
+              </section>
+
+              <section class="booking-step" data-step="3">
+                <div class="step-title"><span class="eyebrow">PASSAGGIO 03</span><h3>Come ti chiami?</h3><p>Inserisci i tuoi dati per preparare la prenotazione.</p></div>
+                <form id="customer-form" class="customer-form">
+                  <div class="form-grid">
+                    <label>Nome<input name="firstName" autocomplete="given-name" required maxlength="50" placeholder="Il tuo nome"></label>
+                    <label>Cognome<input name="lastName" autocomplete="family-name" required maxlength="50" placeholder="Il tuo cognome"></label>
+                    <label class="full">Numero di telefono<input name="phone" type="tel" autocomplete="tel" required maxlength="25" placeholder="Es. 333 1234567"></label>
+                  </div>
+                  <p class="privacy-note">Questa è una simulazione: i dati inseriti restano in questa sessione e non vengono inviati né salvati su un server.</p>
+                  <div class="step-actions"><button type="button" class="button button-light" data-back="2">← Indietro</button><button class="button button-dark" type="submit">Riepilogo <span>→</span></button></div>
+                </form>
+              </section>
+
+              <section class="booking-step" data-step="4">
+                <div class="step-title"><span class="eyebrow">PASSAGGIO 04</span><h3>Controlla i dettagli</h3><p>Verifica che sia tutto corretto prima di confermare.</p></div>
+                <div class="summary-card" id="booking-summary"></div>
+                <div class="step-actions"><button class="button button-light" data-back="3">← Indietro</button><button class="button button-dark" id="confirm-booking">Conferma prenotazione <span>✓</span></button></div>
+              </section>
+
+              <section class="booking-step success-step" data-step="5">
+                <div class="success-icon">✓</div><span class="eyebrow">PRENOTAZIONE DEMO COMPLETATA</span>
+                <h3><em id="success-name">che bello!</em></h3>
+                <p>La simulazione della tua prenotazione è stata completata. In questa versione dimostrativa non è stato inviato alcun appuntamento al centro.</p>
+                <div class="summary-card" id="success-summary"></div>
+                <button class="button button-dark" id="new-booking">Torna alla pagina iniziale</button>
+              </section>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="js/client-app.js"></script>
+</body>
+</html>
