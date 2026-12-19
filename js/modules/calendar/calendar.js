@@ -293,6 +293,102 @@ function getAppointmentsForDate(date) {
 
 }
 
+/* ============================================
+   CONTROLLO CONFLITTI E DISPOSIZIONE APPUNTAMENTI
+============================================ */
+
+function getAppointmentMinutes(appointment) {
+    const [hours, minutes] = appointment.time.split(":").map(Number);
+    return hours * 60 + minutes;
+}
+
+function hasOperatorConflict(date, startMinutes, duration, operatorId, excludedId = null) {
+    const endMinutes = startMinutes + duration;
+
+    return state.appointments.some(item => {
+        if (
+            item.id === excludedId ||
+            item.date !== date ||
+            item.operator !== operatorId ||
+            item.status === "cancelled"
+        ) {
+            return false;
+        }
+
+        const otherStart = getAppointmentMinutes(item);
+        const otherEnd = otherStart + Number(item.duration);
+
+        return startMinutes < otherEnd && endMinutes > otherStart;
+    });
+}
+
+/*
+ * Divide gli appuntamenti in gruppi di intervalli che si sovrappongono.
+ * All'interno di ogni gruppo assegna corsie indipendenti.
+ * Gli appuntamenti che non si sovrappongono possono riutilizzare
+ * la stessa corsia.
+ */
+function calculateAppointmentLanes(appointments) {
+    const sorted = [...appointments].sort((a, b) => {
+        return getAppointmentMinutes(a) - getAppointmentMinutes(b);
+    });
+
+    const layouts = new Map();
+    let cluster = [];
+    let clusterEnd = -Infinity;
+
+    function assignClusterLanes(items) {
+        if (items.length === 0) return;
+
+        const lanes = [];
+
+        items.forEach(appointment => {
+            const start = getAppointmentMinutes(appointment);
+            const end = start + Number(appointment.duration);
+
+            let laneIndex = lanes.findIndex(laneEnd => laneEnd <= start);
+
+            if (laneIndex === -1) {
+                laneIndex = lanes.length;
+                lanes.push(end);
+            } else {
+                lanes[laneIndex] = end;
+            }
+
+            layouts.set(appointment.id, {
+                laneIndex,
+                laneCount: lanes.length
+            });
+        });
+
+        const laneCount = lanes.length;
+
+        items.forEach(appointment => {
+            const layout = layouts.get(appointment.id);
+            layout.laneCount = laneCount;
+        });
+    }
+
+    sorted.forEach(appointment => {
+        const start = getAppointmentMinutes(appointment);
+        const end = start + Number(appointment.duration);
+
+        // Se il nuovo appuntamento non si sovrappone al gruppo,
+        // chiudiamo il gruppo precedente e ne iniziamo uno nuovo.
+        if (cluster.length > 0 && start >= clusterEnd) {
+            assignClusterLanes(cluster);
+            cluster = [];
+            clusterEnd = -Infinity;
+        }
+
+        cluster.push(appointment);
+        clusterEnd = Math.max(clusterEnd, end);
+    });
+
+    assignClusterLanes(cluster);
+
+    return layouts;
+}
 
 /* ============================================
    CLASSI DEI SERVIZI
@@ -316,47 +412,53 @@ function getServiceClass(service) {
    CREAZIONE APPUNTAMENTO GRAFICO
 ============================================ */
 
-function createAppointmentElement(appointment) {
+function createAppointmentElement(appointment, layout = { laneIndex: 0, laneCount: 1 }) {
 
     const element = document.createElement("div");
 
-    const [hours, minutes] = appointment.time.split(":").map(Number);
-
-    const totalMinutes = hours * 60 + minutes;
+    const totalMinutes = getAppointmentMinutes(appointment);
     const startMinutes = START_HOUR * 60;
 
     const top = ((totalMinutes - startMinutes) / 60) * SLOT_HEIGHT;
     const height = (appointment.duration / 60) * SLOT_HEIGHT;
 
-    element.className = `appointment ${getServiceClass(appointment.service)}`;
+    const assignedOperator = settingsApi?.getOperatorById(
+        appointment.operator
+    );
+
+    const operatorColor = getOperatorColor(assignedOperator);
+
+    element.className = "appointment";
 
     element.style.top = `${top}px`;
     element.style.height = `${Math.max(height - 3, 25)}px`;
+
+    // Posizione e larghezza calcolate in base alle sovrapposizioni.
+    element.style.left =
+        `calc(${layout.laneIndex * 100 / layout.laneCount}% + 3px)`;
+
+    element.style.width =
+        `calc(${100 / layout.laneCount}% - 6px)`;
+
+    element.style.right = "auto";
+
+    // Il colore dell'intero appuntamento dipende dall'operatrice.
+    element.style.setProperty("--operator-color", operatorColor);
 
     element.draggable = true;
     element.style.cursor = "pointer";
     element.dataset.id = appointment.id;
 
-    const assignedOperator = settingsApi?.getOperatorById(
-        appointment.operator
-    );
-
-    element.style.borderLeft =
-        `4px solid ${getOperatorColor(assignedOperator)}`;
-
     element.innerHTML = `
-        <strong>${appointment.time} · ${escapeCalendarText(appointment.customer)}</strong>
+        <strong>${escapeCalendarText(appointment.time)} · ${escapeCalendarText(appointment.customer)}</strong>
         <span>${escapeCalendarText(appointment.service)}</span>
         <small>${escapeCalendarText(getOperatorName(appointment.operator))}</small>
     `;
 
     element.addEventListener("dragstart", event => {
-
         state.draggedAppointmentId = appointment.id;
-
         event.dataTransfer.setData("text/plain", appointment.id);
         event.dataTransfer.effectAllowed = "move";
-
     });
 
     element.addEventListener("dragend", () => {
@@ -369,9 +471,7 @@ function createAppointmentElement(appointment) {
     });
 
     return element;
-
 }
-
 
 /* ============================================
    COLONNA ORARI
@@ -437,9 +537,13 @@ function createDayColumn(date, mobileActive = false) {
 
     const dayAppointments = getAppointmentsForDate(date);
 
+    const appointmentLayouts = calculateAppointmentLanes(dayAppointments);
+
     dayAppointments.forEach(appointment => {
 
-        const element = createAppointmentElement(appointment);
+        const layout = appointmentLayouts.get(appointment.id);
+
+        const element = createAppointmentElement(appointment, layout);
 
         body.appendChild(element);
 
@@ -490,11 +594,26 @@ function createDayColumn(date, mobileActive = false) {
             return;
         }
 
-        appointment.date = dateKey(date);
-
-        appointment.time =
+        const newDate = dateKey(date);
+        const newTime =
             `${String(newHours).padStart(2, "0")}:` +
             `${String(newMinutes).padStart(2, "0")}`;
+
+        // Verifica che l'operatrice non abbia già un altro appuntamento
+        // nello stesso intervallo, escludendo quello che stiamo spostando.
+        if (hasOperatorConflict(
+            newDate,
+            totalMinutes,
+            Number(appointment.duration),
+            appointment.operator,
+            appointment.id
+        )) {
+            alert("Spostamento non possibile: questa operatrice ha già un appuntamento in quell'orario.");
+            return;
+        }
+
+        appointment.date = newDate;
+        appointment.time = newTime;
 
         renderCalendar();
 
@@ -695,14 +814,18 @@ function renderMonthView() {
 
             const event = document.createElement("div");
 
-            event.className =
-                `month-event ${getServiceClass(appointment.service)}`;
+            event.className = "month-event";
 
             event.textContent =
                 `${appointment.time} ${appointment.customer}`;
 
             const assignedOperator = settingsApi?.getOperatorById(
                 appointment.operator
+            );
+
+            event.style.setProperty(
+                "--operator-color",
+                getOperatorColor(assignedOperator)
             );
 
             event.style.borderLeft =
@@ -1057,17 +1180,13 @@ export function initializeCalendar({
             return;
         }
 
-        const hasConflict = state.appointments.some(item => {
-            if (item.id === existingAppointment?.id
-                || item.date !== date
-                || item.operator !== operator
-                || item.status === "cancelled") return false;
-
-            const [otherHours, otherMinutes] = item.time.split(":").map(Number);
-            const otherStart = otherHours * 60 + otherMinutes;
-            const otherEnd = otherStart + Number(item.duration);
-            return startMinutes < otherEnd && endMinutes > otherStart;
-        });
+        const hasConflict = hasOperatorConflict(
+            date,
+            startMinutes,
+            duration,
+            operator,
+            existingAppointment?.id ?? null
+        );
 
         if (hasConflict) {
             alert("Questa operatrice ha già un appuntamento in quell'orario. Scegli un altro orario o un'altra operatrice.");

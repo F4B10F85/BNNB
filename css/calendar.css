@@ -500,3 +500,37 @@
         font-size: 12px;
     }
 }
+
+/* ============================================
+   COLORI APPUNTAMENTI PER OPERATRICE
+============================================ */
+
+.appointment {
+    background: color-mix(
+        in srgb,
+        var(--operator-color, #D49AA8) 22%,
+        white
+    );
+
+    border: 1px solid color-mix(
+        in srgb,
+        var(--operator-color, #D49AA8) 55%,
+        white
+    );
+
+    border-left: 4px solid var(--operator-color, #D49AA8);
+}
+
+.appointment small {
+    color: #604d4e;
+}
+
+.month-event {
+    background: color-mix(
+        in srgb,
+        var(--operator-color, #D49AA8) 25%,
+        white
+    );
+
+    border-left: 3px solid var(--operator-color, #D49AA8);
+}
