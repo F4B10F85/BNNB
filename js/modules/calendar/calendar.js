@@ -5,6 +5,7 @@
 
 import { state, START_HOUR, END_HOUR, SLOT_HEIGHT } from "../../core/state.js";
 import { getMonday, addDays, dateKey, italianDate, italianMonth, italianWeekday } from "../../core/date-utils.js";
+import { createCalendarAppointment, updateCalendarAppointment, deleteCalendarAppointment } from "../../services/calendar-data.js";
 
 let clientsApi = null;
 let servicesApi = null;
@@ -558,8 +559,8 @@ function createDayColumn(date, mobileActive = false) {
     body.addEventListener("dragleave", () => {
         column.classList.remove("drag-over");
     });
-
-    body.addEventListener("drop", event => {
+    
+    body.addEventListener("drop", async event => {
 
         event.preventDefault();
 
@@ -573,11 +574,9 @@ function createDayColumn(date, mobileActive = false) {
         if (!appointment) return;
 
         const rect = body.getBoundingClientRect();
-
         const relativeY = event.clientY - rect.top;
 
         const rawMinutes = (relativeY / SLOT_HEIGHT) * 60;
-
         const snappedMinutes = Math.round(rawMinutes / 30) * 30;
 
         const totalMinutes = START_HOUR * 60 + snappedMinutes;
@@ -596,12 +595,17 @@ function createDayColumn(date, mobileActive = false) {
         }
 
         const newDate = dateKey(date);
+
         const newTime =
             `${String(newHours).padStart(2, "0")}:` +
             `${String(newMinutes).padStart(2, "0")}`;
 
-        // Verifica che l'operatrice non abbia già un altro appuntamento
-        // nello stesso intervallo, escludendo quello che stiamo spostando.
+        // Evitiamo aggiornamenti inutili se la posizione non cambia.
+        if (appointment.date === newDate && appointment.time === newTime) {
+            return;
+        }
+
+        // Verifichiamo eventuali sovrapposizioni.
         if (hasOperatorConflict(
             newDate,
             totalMinutes,
@@ -609,14 +613,57 @@ function createDayColumn(date, mobileActive = false) {
             appointment.operator,
             appointment.id
         )) {
-            alert("Spostamento non possibile: questa operatrice ha già un appuntamento in quell'orario.");
+            alert(
+                "Spostamento non possibile: questa operatrice ha già un appuntamento in quell'orario."
+            );
             return;
         }
 
-        appointment.date = newDate;
-        appointment.time = newTime;
+        // Prepariamo i nuovi dati senza modificare ancora lo stato locale.
+        const updatedAppointment = {
+            ...appointment,
+            date: newDate,
+            time: newTime
+        };
 
-        renderCalendar();
+        try {
+            // Prima aggiorniamo Supabase.
+            const result = await updateCalendarAppointment(updatedAppointment);
+
+            if (!result.success) {
+                console.error(
+                    "BN: errore durante lo spostamento dell'appuntamento:",
+                    result.error
+                );
+
+                alert(
+                    "Non è stato possibile spostare l'appuntamento nel database.\n\n" +
+                    (result.error?.message || "Errore non specificato.")
+                );
+
+                return;
+            }
+
+            // Solo dopo il successo aggiorniamo lo stato locale.
+            Object.assign(appointment, {
+                date: newDate,
+                time: newTime
+            });
+
+            state.draggedAppointmentId = null;
+
+            renderCalendar();
+
+        } catch (error) {
+            console.error(
+                "BN: errore imprevisto durante lo spostamento:",
+                error
+            );
+
+            alert(
+                "Si è verificato un errore durante lo spostamento dell'appuntamento."
+            );
+        }
 
     });
 
@@ -990,7 +1037,7 @@ function closeAppointmentDetails() {
    ELIMINAZIONE APPUNTAMENTO
 ============================================ */
 
-function deleteAppointment() {
+async function deleteAppointment() {
 
     if (!viewingAppointmentId) {
         return;
@@ -1013,6 +1060,15 @@ function deleteAppointment() {
         return;
     }
 
+    // Elimina prima l'appuntamento dal database.
+    const result = await deleteCalendarAppointment(viewingAppointmentId);
+
+    if (!result.success) {
+        alert("Errore durante l'eliminazione dell'appuntamento. Riprova.");
+        return;
+    }
+
+    // Aggiorna lo stato locale soltanto dopo il successo su Supabase.
     state.appointments = state.appointments.filter(
         item => item.id !== viewingAppointmentId
     );
@@ -1190,24 +1246,37 @@ export function initializeCalendar({
         }
     });
 
-    appointmentForm.addEventListener("submit", event => {
+    
+    appointmentForm.addEventListener("submit", async event => {
         event.preventDefault();
 
         const existingAppointment = editingAppointmentId
             ? state.appointments.find(item => item.id === editingAppointmentId)
             : null;
+
         const customerValue = customerSelect.value;
-        const selectedClient = state.clients.find(client => client.id === customerValue);
+        const selectedClient = state.clients.find(
+            client => client.id === customerValue
+        );
+
         const customer = selectedClient
             ? `${selectedClient.firstName} ${selectedClient.lastName}`
             : (customerValue === "__legacy_customer__" && existingAppointment
                 ? existingAppointment.customer
                 : "");
+
         const serviceValue = serviceSelect.value;
-        const selectedService = state.services.find(item => item.id === serviceValue);
+        const selectedService = state.services.find(
+            item => item.id === serviceValue
+        );
+
         const isLegacyService = serviceValue === "__legacy_service__";
+
         const service = selectedService?.name
-            ?? (isLegacyService && existingAppointment ? existingAppointment.service : "");
+            ?? (isLegacyService && existingAppointment
+                ? existingAppointment.service
+                : "");
+
         const date = document.getElementById("appointment-date").value;
         const time = document.getElementById("appointment-time").value;
         const duration = Number(durationSelect.value);
@@ -1224,15 +1293,21 @@ export function initializeCalendar({
             return;
         }
 
-        const operatorIsActive = getActiveOperators().some(item => item.id === operator);
+        const operatorIsActive = getActiveOperators().some(
+            item => item.id === operator
+        );
+
         if (!operatorIsActive && operator !== existingAppointment?.operator) {
             alert("Non puoi assegnare un nuovo appuntamento a un'operatrice disattivata.");
             return;
         }
 
-        if (selectedService && !selectedService.active
-            && selectedService.id !== existingAppointment?.serviceId
-            && selectedService.name !== existingAppointment?.service) {
+        if (
+            selectedService &&
+            !selectedService.active &&
+            selectedService.id !== existingAppointment?.serviceId &&
+            selectedService.name !== existingAppointment?.service
+        ) {
             alert("Non puoi assegnare un servizio disattivato a un appuntamento.");
             return;
         }
@@ -1241,7 +1316,10 @@ export function initializeCalendar({
         const startMinutes = hours * 60 + minutes;
         const endMinutes = startMinutes + duration;
 
-        if (startMinutes < START_HOUR * 60 || endMinutes > END_HOUR * 60) {
+        if (
+            startMinutes < START_HOUR * 60 ||
+            endMinutes > END_HOUR * 60
+        ) {
             alert("L'appuntamento supera gli orari di apertura del centro.");
             return;
         }
@@ -1261,7 +1339,7 @@ export function initializeCalendar({
 
         const updatedAppointment = {
             ...(existingAppointment ?? {}),
-            id: existingAppointment?.id ?? `appointment-${Date.now()}`,
+            id: existingAppointment?.id ?? null,
             date,
             time,
             duration,
@@ -1274,19 +1352,65 @@ export function initializeCalendar({
             status: existingAppointment?.status ?? "confirmed"
         };
 
-        if (existingAppointment) {
-            const appointmentIndex = state.appointments.findIndex(
-                item => item.id === existingAppointment.id
-            );
-            state.appointments[appointmentIndex] = updatedAppointment;
-        } else {
-            state.appointments.push(updatedAppointment);
-        }
+        // Salvataggio su Supabase prima di aggiornare il calendario.
+        try {
+            let result;
 
-        state.currentDate = new Date(`${date}T12:00:00`);
-        closeModal();
-        renderCalendar();
-    });;
+            if (existingAppointment) {
+                result = await updateCalendarAppointment(updatedAppointment);
+            } else {
+                result = await createCalendarAppointment(updatedAppointment);
+
+                if (result.success) {
+                    // Utilizziamo l'UUID generato da Supabase.
+                    updatedAppointment.id = result.id;
+                }
+            }
+
+            if (!result.success) {
+                console.error(
+                    "BN: errore salvataggio appuntamento:",
+                    result.error
+                );
+
+                alert(
+                    "Non è stato possibile salvare l'appuntamento.\n\n" +
+                    (result.error?.message || "Errore non specificato.")
+                );
+
+                return;
+            }
+
+            // Aggiorniamo lo stato locale soltanto dopo il successo.
+            if (existingAppointment) {
+                const appointmentIndex = state.appointments.findIndex(
+                    item => item.id === existingAppointment.id
+                );
+
+                if (appointmentIndex === -1) return;
+
+                state.appointments[appointmentIndex] = updatedAppointment;
+            } else {
+                state.appointments.push(updatedAppointment);
+            }
+
+            state.currentDate = new Date(`${date}T12:00:00`);
+
+            closeModal();
+            renderCalendar();
+
+        } catch (error) {
+            console.error(
+                "BN: errore imprevisto durante il salvataggio:",
+                error
+            );
+
+            alert(
+                "Si è verificato un errore durante il salvataggio dell'appuntamento."
+            );
+        }
+    });
+
 
     window.addEventListener("resize", () => renderCalendar());
 
