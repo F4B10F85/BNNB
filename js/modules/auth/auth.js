@@ -5,10 +5,9 @@
 
     Gestisce:
     - Accesso con email e password
-    - Verifica del profilo
-    - Verifica del ruolo
-    - Recupero dei dati dell'operatrice
-    - Aggiornamento delle schede utente
+    - Verifica del profilo e del ruolo
+    - Recupero dei dati dell'utente
+    - Aggiornamento del profilo nella sidebar e nel calendario
     - Mantenimento della sessione
     - Disconnessione
 */
@@ -124,70 +123,91 @@ function hideLoginScreen() {
 }
 
 // --------------------------------------------------
-// GENERAZIONE INIZIALI
+// GENERA LE INIZIALI DELL'UTENTE
 // --------------------------------------------------
 
-function getInitials(name) {
-    if (!name) return "BN";
+function getUserInitials(name) {
+    if (!name) return "U";
 
-    const parts = name.trim().split(/\s+/);
+    const words = name
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
 
-    if (parts.length === 1) {
-        return parts[0].substring(0, 2).toUpperCase();
+    if (words.length === 1) {
+        return words[0].charAt(0).toUpperCase();
     }
 
     return (
-        parts[0][0] +
-        parts[parts.length - 1][0]
+        words[0].charAt(0) +
+        words[words.length - 1].charAt(0)
     ).toUpperCase();
 }
 
 // --------------------------------------------------
-// AGGIORNAMENTO INTERFACCIA UTENTE
+// AGGIORNA IL PROFILO NEL GESTIONALE
 // --------------------------------------------------
 
 function updateUserInterface(profile, role, operator, email) {
 
-    // Recupera il nome dall'operatrice associata.
-    // Se non disponibile, utilizza il display_name del profilo.
-
+    // Recupera il nome dell'operatrice associata all'account.
     const operatorName = operator
         ? `${operator.first_name || ""} ${operator.last_name || ""}`.trim()
         : "";
 
+    // Se non esiste un'operatrice associata,
+    // utilizza il nome del profilo o l'email.
     const displayName =
         operatorName ||
-        profile.display_name ||
-        email?.split("@")[0] ||
+        profile?.display_name ||
+        email ||
         "Utente";
 
-    const roleName = role?.name || "Personale";
+    // Recupera il nome del ruolo.
+    const displayRole =
+        role?.name ||
+        role?.code ||
+        "Utente";
 
-    const initials = getInitials(displayName);
+    // Genera le iniziali.
+    const initials = getUserInitials(displayName);
 
-    // Scheda nella sidebar.
+    // Aggiorna tutti gli elementi che mostrano il profilo.
+    const profileElements = [
+        {
+            avatar: "sidebar-user-avatar",
+            name: "sidebar-user-name",
+            role: "sidebar-user-role"
+        },
+        {
+            avatar: "calendar-user-avatar",
+            name: "calendar-user-name",
+            role: "calendar-user-role"
+        }
+    ];
 
-    const sidebarName = document.getElementById("sidebar-user-name");
-    const sidebarRole = document.getElementById("sidebar-user-role");
-    const sidebarAvatar = document.getElementById("sidebar-user-avatar");
+    profileElements.forEach(elements => {
 
-    if (sidebarName) sidebarName.textContent = displayName;
-    if (sidebarRole) sidebarRole.textContent = roleName;
-    if (sidebarAvatar) sidebarAvatar.textContent = initials;
+        const avatarElement = document.getElementById(elements.avatar);
+        const nameElement = document.getElementById(elements.name);
+        const roleElement = document.getElementById(elements.role);
 
-    // Scheda nell'intestazione del Calendario.
+        if (avatarElement) {
+            avatarElement.textContent = initials;
+        }
 
-    const calendarName = document.getElementById("calendar-user-name");
-    const calendarRole = document.getElementById("calendar-user-role");
-    const calendarAvatar = document.getElementById("calendar-user-avatar");
+        if (nameElement) {
+            nameElement.textContent = displayName;
+        }
 
-    if (calendarName) calendarName.textContent = displayName;
-    if (calendarRole) calendarRole.textContent = roleName;
-    if (calendarAvatar) calendarAvatar.textContent = initials;
+        if (roleElement) {
+            roleElement.textContent = displayRole;
+        }
+    });
 
-    console.log("Interfaccia utente aggiornata:", {
-        displayName,
-        roleName
+    console.log("Profilo visualizzato:", {
+        name: displayName,
+        role: displayRole
     });
 }
 
@@ -204,8 +224,7 @@ async function validateUser(user) {
         };
     }
 
-    // 1. Verifica profilo.
-
+    // 1. Verifica che il profilo esista e sia attivo.
     const { data: profile, error: profileError } = await supabase
         .from("profiles")
         .select("id, display_name, is_active")
@@ -228,8 +247,7 @@ async function validateUser(user) {
         };
     }
 
-    // 2. Verifica assegnazione ruolo.
-
+    // 2. Verifica che all'account sia stato assegnato un ruolo.
     const { data: userRoles, error: rolesError } = await supabase
         .from("user_roles")
         .select("role_id")
@@ -253,27 +271,35 @@ async function validateUser(user) {
     }
 
     // 3. Recupera i dati descrittivi del ruolo.
+    // Se la lettura non è consentita, il login resta valido.
+    let role = null;
 
-    const { data: role, error: roleError } = await supabase
+    const { data: roleData, error: roleDataError } = await supabase
         .from("roles")
-        .select("id, code, name")
+        .select("name, code")
         .eq("id", userRoles[0].role_id)
         .maybeSingle();
 
-    if (roleError) {
-        console.error("Errore recupero ruolo:", roleError);
+    if (roleDataError) {
+        console.warn("Impossibile recuperare il nome del ruolo:", roleDataError);
+    } else {
+        role = roleData;
     }
 
-    // 4. Recupera l'eventuale operatrice associata all'account.
+    // 4. Recupera l'operatrice associata all'account.
+    // Un account può anche non essere associato a un'operatrice.
+    let operator = null;
 
-    const { data: operator, error: operatorError } = await supabase
+    const { data: operatorData, error: operatorError } = await supabase
         .from("operators")
         .select("first_name, last_name")
         .eq("profile_id", user.id)
         .maybeSingle();
 
     if (operatorError) {
-        console.error("Errore recupero operatrice:", operatorError);
+        console.warn("Impossibile recuperare l'operatrice:", operatorError);
+    } else {
+        operator = operatorData;
     }
 
     return {
@@ -283,26 +309,6 @@ async function validateUser(user) {
         role,
         operator
     };
-}
-
-// --------------------------------------------------
-// COMPLETAMENTO ACCESSO
-// --------------------------------------------------
-
-function completeLogin(user, validation) {
-
-    updateUserInterface(
-        validation.profile,
-        validation.role,
-        validation.operator,
-        user.email
-    );
-
-    console.log("Accesso effettuato:", user.email);
-    console.log("Profilo:", validation.profile);
-    console.log("Ruolo:", validation.role);
-
-    hideLoginScreen();
 }
 
 // --------------------------------------------------
@@ -329,6 +335,7 @@ async function handleLogin(event) {
 
     try {
 
+        // Autenticazione tramite Supabase Auth.
         const { data, error } = await supabase.auth.signInWithPassword({
             email,
             password
@@ -338,18 +345,27 @@ async function handleLogin(event) {
             throw error;
         }
 
+        // Verifica profilo, ruolo e dati dell'utente.
         const validation = await validateUser(data.user);
 
         if (!validation.valid) {
-
             await supabase.auth.signOut();
 
             showLoginScreen(validation.message);
-
             return;
         }
 
-        completeLogin(data.user, validation);
+        // Aggiorna i dati visualizzati nel gestionale.
+        updateUserInterface(
+            validation.profile,
+            validation.role,
+            validation.operator,
+            data.user.email
+        );
+
+        console.log("Accesso effettuato:", data.user.email);
+
+        hideLoginScreen();
 
     } catch (error) {
 
@@ -378,7 +394,6 @@ async function handleLogout() {
         console.error("Errore durante la disconnessione:", error);
 
         alert("Non è stato possibile effettuare la disconnessione.");
-
         return;
     }
 
@@ -401,14 +416,12 @@ export function initializeAuth() {
 
     loginForm.addEventListener("submit", handleLogin);
 
-    // Collega il pulsante Esci.
-
+    // Collega il pulsante Esci presente nella sidebar.
     document.querySelectorAll(".logout-button").forEach(button => {
         button.addEventListener("click", handleLogout);
     });
 
-    // Gestisce la chiusura della sessione.
-
+    // Quando la sessione viene chiusa, torna alla schermata login.
     supabase.auth.onAuthStateChange(event => {
 
         if (event === "SIGNED_OUT") {
@@ -416,8 +429,7 @@ export function initializeAuth() {
         }
     });
 
-    // Verifica l'eventuale sessione già esistente.
-
+    // Controlla se esiste già una sessione valida.
     supabase.auth.getSession().then(async ({ data, error }) => {
 
         if (error || !data.session) {
@@ -428,22 +440,28 @@ export function initializeAuth() {
         const validation = await validateUser(data.session.user);
 
         if (!validation.valid) {
-
             await supabase.auth.signOut();
 
             showLoginScreen(validation.message);
-
             return;
         }
 
-        completeLogin(data.session.user, validation);
+        // Ripristina il profilo anche dopo un aggiornamento della pagina.
+        updateUserInterface(
+            validation.profile,
+            validation.role,
+            validation.operator,
+            data.session.user.email
+        );
+
+        hideLoginScreen();
 
     }).catch(error => {
 
-        console.error("Errore ripristino sessione:", error);
+        console.error("Errore durante il ripristino della sessione:", error);
 
         showLoginScreen(
-            "Impossibile verificare la sessione."
+            "Impossibile verificare la sessione. Effettua nuovamente l'accesso."
         );
     });
 }
