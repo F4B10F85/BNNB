@@ -758,11 +758,55 @@ function renderOperatorFields(operator = null) {
     // API PUBBLICA DEL MODULO
     // ----------------------------------------
 
-    render();
+    
+    // ----------------------------------------
+    // API PUBBLICA DEL MODULO
+    // ----------------------------------------
 
     return {
 
-        // Categorie e unità
+        // ------------------------------------
+        // CARICAMENTO DATI DA SUPABASE
+        // ------------------------------------
+
+        setDatabaseData(databaseOperators, databaseRoles) {
+
+            operators.splice(
+                0,
+                operators.length,
+                ...databaseOperators.map(operator => ({
+                    id: operator.id,
+                    firstName: operator.firstName,
+                    lastName: operator.lastName,
+                    roleId: operator.roleId,
+                    color: operator.color,
+                    active: operator.active
+                }))
+            );
+
+            roles.splice(
+                0,
+                roles.length,
+                ...databaseRoles.map(role => ({
+                    id: role.id,
+                    name: role.name,
+                    code: role.code,
+                    active: role.active
+                }))
+            );
+
+            render();
+
+            notifyChange({
+                type: "database",
+                action: "loaded"
+            });
+        },
+
+        // ------------------------------------
+        // CATEGORIE E UNITÀ
+        // ------------------------------------
+
         getCategories({ includeInactive = false } = {}) {
             return categories
                 .filter(item => includeInactive || item.active)
@@ -775,7 +819,10 @@ function renderOperatorFields(operator = null) {
                 .map(item => item.name);
         },
 
-        // Ruoli
+        // ------------------------------------
+        // RUOLI
+        // ------------------------------------
+
         getRoles({ includeInactive = false } = {}) {
             return roles
                 .filter(role => includeInactive || role.active)
@@ -787,7 +834,10 @@ function renderOperatorFields(operator = null) {
                 ?? "Ruolo non disponibile";
         },
 
-        // Operatrici
+        // ------------------------------------
+        // OPERATRICI
+        // ------------------------------------
+
         getOperators({ includeInactive = false } = {}) {
             return operators
                 .filter(operator => includeInactive || operator.active)
@@ -819,7 +869,10 @@ function renderOperatorFields(operator = null) {
                 : "Operatrice non disponibile";
         },
 
-        // Iscrizione dei moduli alle modifiche
+        // ------------------------------------
+        // ISCRIZIONE ALLE MODIFICHE
+        // ------------------------------------
+
         subscribe(callback) {
 
             if (typeof callback !== "function") {
@@ -831,7 +884,7 @@ function renderOperatorFields(operator = null) {
             return () => subscribers.delete(callback);
         },
 
-        // Compatibilità con il vecchio collegamento del Magazzino
+        // Compatibilità con il Magazzino
         setOnChange(callback) {
             legacyCallback = typeof callback === "function"
                 ? callback

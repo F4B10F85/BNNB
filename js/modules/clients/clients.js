@@ -5,6 +5,13 @@
 ============================================ */
 
 import { state } from "../../core/state.js";
+import { hasPermission } from "../../core/permissions.js";
+import {
+    createClientRecord,
+    updateClientRecord,
+    deleteClientRecord
+} from "../../services/clients-data.js";
+
 
 const clientsListView = document.getElementById("clients-list-view");
 const clientsProfileView = document.getElementById("clients-profile-view");
@@ -105,12 +112,62 @@ function getOperatorName(operatorId) {
         ?? "Operatrice non disponibile";
 }
 
+/* ============================================
+   CONTROLLO AUTORIZZAZIONI
+============================================ */
+
+function canViewClients() {
+    return hasPermission("clients", "view");
+}
+
+function canCreateClients() {
+    return hasPermission("clients", "create");
+}
+
+function canEditClients() {
+    return hasPermission("clients", "edit");
+}
+
+function canDeleteClients() {
+    return hasPermission("clients", "delete");
+}
+
+function updateClientPermissionsUI() {
+
+    // Creazione cliente dalla sezione Clienti.
+    document.getElementById("add-client-button").hidden =
+        !canCreateClients();
+
+    document.getElementById("empty-add-client").hidden =
+        !canCreateClients() || state.clients.length > 0;
+
+    // Creazione cliente direttamente dal Calendario.
+    document.getElementById("appointment-add-client").hidden =
+        !canCreateClients();
+
+    // Modifica cliente dalla scheda.
+    document.getElementById("edit-profile-client").hidden =
+        !canEditClients();
+
+    // Nuovo appuntamento dalla scheda cliente.
+    document.getElementById("profile-new-appointment").hidden =
+        !hasPermission("calendar", "create");
+}
+
 
 /* ============================================
    VISUALIZZAZIONE ELENCO CLIENTI
 ============================================ */
 
 export function renderClients() {
+
+    if (!canViewClients()) {
+        console.warn("BN: accesso negato alla sezione Clienti.");
+        return;
+    }
+
+updateClientPermissionsUI();                        
+
     activeProfileClientId = null;
 
     clientsListView.hidden = false;
@@ -158,7 +215,7 @@ function renderClientList() {
             : "Prova a modificare i termini della ricerca.";
 
     document.getElementById("empty-add-client").hidden =
-        state.clients.length > 0;
+        !canCreateClients() || state.clients.length > 0;
 
     filteredClients.forEach(client => {
         const row = document.createElement("tr");
@@ -189,24 +246,37 @@ function renderClientList() {
         const actions = document.createElement("td");
         actions.className = "client-row-actions";
 
-        const editButton = document.createElement("button");
-        editButton.type = "button";
-        editButton.className = "client-action-button";
-        editButton.textContent = "Modifica";
-        editButton.addEventListener("click", () => {
-            openClientModal(client.id);
-        });
+        if (canEditClients()) {
 
-        const deleteButton = document.createElement("button");
-        deleteButton.type = "button";
-        deleteButton.className = "client-action-button delete";
-        deleteButton.textContent = "Elimina";
-        deleteButton.addEventListener("click", () => {
-            deleteClient(client.id);
-        });
+            const editButton = document.createElement("button");
+            editButton.type = "button";
+            editButton.className = "client-action-button";
+            editButton.textContent = "Modifica";
 
-        actions.append(editButton, deleteButton);
-        row.appendChild(actions);
+            editButton.addEventListener("click", () => {
+                openClientModal(client.id);
+            });
+
+            actions.appendChild(editButton);
+        }
+
+        if (canDeleteClients()) {
+
+            const deleteButton = document.createElement("button");
+            deleteButton.type = "button";
+            deleteButton.className = "client-action-button delete";
+            deleteButton.textContent = "Elimina";
+
+            deleteButton.addEventListener("click", () => {
+                deleteClient(client.id);
+            });
+
+            actions.appendChild(deleteButton);
+        }
+
+        if (actions.children.length > 0) {
+            row.appendChild(actions);
+        }
 
         clientsTableBody.appendChild(row);
     });
@@ -218,6 +288,11 @@ function renderClientList() {
 ============================================ */
 
 export function openClientProfile(clientId) {
+
+    if (!canViewClients()) {
+        console.warn("BN: accesso negato alla scheda cliente.");
+        return;
+    }
     const client = state.clients.find(item => item.id === clientId);
 
     if (!client) return;
@@ -234,6 +309,11 @@ export function openClientProfile(clientId) {
 }
 
 function renderClientProfile(clientId) {
+
+    if (!canViewClients()) {
+        console.warn("BN: accesso negato alla scheda cliente.");
+        return;
+    }
     const client = state.clients.find(item => item.id === clientId);
 
     if (!client) {
@@ -423,6 +503,19 @@ export function populateAppointmentCustomerSelect(selectedId = "") {
 ============================================ */
 
 export function openClientModal(clientId = null, fromAppointment = false) {
+
+    if (clientId && !canEditClients()) {
+        console.warn("BN: permesso di modifica cliente mancante.");
+        return;
+    }
+
+    if (!clientId && !canCreateClients()) {
+        console.warn("BN: permesso di creazione cliente mancante.");
+        return;
+    }
+
+
+
     state.editingClientId = clientId;
     state.returnToAppointmentAfterClientSave = fromAppointment;
 
@@ -460,32 +553,52 @@ function closeClientModal() {
    ELIMINAZIONE CLIENTE
 ============================================ */
 
-function deleteClient(clientId) {
+async function deleteClient(clientId) {
+
+    if (!hasPermission("clients", "delete")) {
+        alert("Non hai i permessi necessari per eliminare i clienti.");
+        return;
+    }
+
     const client = state.clients.find(item => item.id === clientId);
 
     if (!client) return;
 
-    const hasAppointments = state.appointments.some(appointment =>
-        appointment.clientId === clientId
+    const hasAppointments = state.appointments.some(
+        appointment => appointment.clientId === clientId
     );
 
     if (hasAppointments) {
         alert(
-            "Questa cliente è collegata a uno o più appuntamenti e non può essere eliminata."
+            "Non è possibile eliminare questo cliente perché sono presenti appuntamenti associati."
         );
         return;
     }
 
-    if (!confirm(
-        `Vuoi eliminare l'anagrafica di ${client.firstName} ${client.lastName}?`
-    )) {
+    const confirmed = confirm(
+        `Vuoi eliminare definitivamente ${client.firstName} ${client.lastName}?`
+    );
+
+    if (!confirmed) return;
+
+    // Prima chiediamo a Supabase di eliminare il cliente.
+    const result = await deleteClientRecord(clientId);
+
+    if (!result.success) {
+        alert(
+            "Non è stato possibile eliminare il cliente dal database. Riprova."
+        );
         return;
     }
 
-    state.clients = state.clients.filter(item => item.id !== clientId);
+    // Solo dopo la conferma aggiorniamo lo stato locale.
+    state.clients = state.clients.filter(
+        item => item.id !== clientId
+    );
+
+    populateAppointmentCustomerSelect();
 
     renderClientList();
-    populateAppointmentCustomerSelect();
 }
 
 
@@ -533,22 +646,37 @@ export function initializeClients({
     });
 
     document.getElementById("edit-profile-client").addEventListener("click", () => {
-        if (activeProfileClientId) {
+        if (activeProfileClientId && canEditClients()) {
             openClientModal(activeProfileClientId);
         }
     });
 
     document.getElementById("profile-new-appointment").addEventListener("click", () => {
+
         if (
             activeProfileClientId
+            && hasPermission("calendar", "create")
             && typeof onBookAppointment === "function"
         ) {
             onBookAppointment(activeProfileClientId);
         }
+
     });
 
-    clientForm.addEventListener("submit", event => {
+        clientForm.addEventListener("submit", async event => {
         event.preventDefault();
+
+        const isEditing = Boolean(state.editingClientId);
+
+        if (isEditing && !canEditClients()) {
+            alert("Non hai l'autorizzazione per modificare le clienti.");
+            return;
+        }
+
+        if (!isEditing && !canCreateClients()) {
+            alert("Non hai l'autorizzazione per creare nuove clienti.");
+            return;
+        }
 
         const firstName =
             document.getElementById("client-first-name").value.trim();
@@ -578,22 +706,54 @@ export function initializeClients({
             return;
         }
 
-        let savedClient;
+        const clientData = {
+            id: state.editingClientId,
+            firstName,
+            lastName,
+            phone,
+            city
+        };
 
-        if (state.editingClientId) {
-            savedClient = state.clients.find(
+        let result;
+
+        try {
+            // Salvataggio effettivo su Supabase.
+            if (isEditing) {
+                result = await updateClientRecord(clientData);
+            } else {
+                result = await createClientRecord(clientData);
+            }
+
+            if (!result.success) {
+                alert(
+                    "Non è stato possibile salvare la cliente nel database.\n\n" +
+                    (result.error?.message || "Errore non specificato.")
+                );
+                return;
+            }
+
+        } catch (error) {
+            console.error("BN: errore durante il salvataggio della cliente:", error);
+
+            alert(
+                "Si è verificato un errore durante il salvataggio della cliente."
+            );
+            return;
+        }
+
+        // Aggiorniamo lo stato locale soltanto dopo la conferma di Supabase.
+        const savedClient = result.data;
+
+        if (isEditing) {
+            const clientIndex = state.clients.findIndex(
                 client => client.id === state.editingClientId
             );
 
-            if (!savedClient) return;
+            if (clientIndex === -1) return;
 
-            Object.assign(savedClient, {
-                firstName,
-                lastName,
-                phone,
-                city
-            });
+            state.clients[clientIndex] = savedClient;
 
+            // Aggiorniamo anche il nome visualizzato negli appuntamenti.
             state.appointments.forEach(appointment => {
                 if (appointment.clientId === savedClient.id) {
                     appointment.customer = `${firstName} ${lastName}`;
@@ -601,14 +761,6 @@ export function initializeClients({
             });
 
         } else {
-            savedClient = {
-                id: `client-${Date.now()}`,
-                firstName,
-                lastName,
-                phone,
-                city
-            };
-
             state.clients.push(savedClient);
         }
 

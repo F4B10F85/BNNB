@@ -14,6 +14,11 @@
 
 import { supabase } from "../../services/supabase.js";
 
+import {
+    loadPermissions,
+    clearPermissions
+} from "../../core/permissions.js";
+
 let authInitialized = false;
 
 // --------------------------------------------------
@@ -355,6 +360,19 @@ async function handleLogin(event) {
             return;
         }
 
+        // Carica i permessi dell'utente autenticato.
+        const permissionsResult = await loadPermissions();
+
+        if (!permissionsResult.success) {
+            await supabase.auth.signOut();
+
+            showLoginScreen(
+                "Impossibile caricare le autorizzazioni. Riprova."
+            );
+
+            return;
+        }
+
         // Aggiorna i dati visualizzati nel gestionale.
         updateUserInterface(
             validation.profile,
@@ -425,6 +443,10 @@ export function initializeAuth() {
     supabase.auth.onAuthStateChange(event => {
 
         if (event === "SIGNED_OUT") {
+
+            // Cancella tutti i permessi dell'utente precedente.
+            clearPermissions();
+
             showLoginScreen();
         }
     });
@@ -443,6 +465,20 @@ export function initializeAuth() {
             await supabase.auth.signOut();
 
             showLoginScreen(validation.message);
+            return;
+        }
+
+        // Carica i permessi anche quando viene ripristinata
+        // una sessione già esistente.
+        const permissionsResult = await loadPermissions();
+
+        if (!permissionsResult.success) {
+            await supabase.auth.signOut();
+
+            showLoginScreen(
+                "Impossibile caricare le autorizzazioni. Effettua nuovamente l'accesso."
+            );
+
             return;
         }
 
