@@ -1,13 +1,10 @@
 
-/* ============================================
-   BN - NAIL & BEAUTY
-   PUNTO DI INGRESSO DELL'APPLICAZIONE
-============================================ */
-
 import { state } from "./core/state.js";
 import { createDemoAppointments } from "./data/demo-data.js";
-import { initializeNavigation } from "./core/navigation.js";
 
+import { initializeAuth } from "./modules/auth/auth.js";
+
+import { initializeNavigation } from "./core/navigation.js";
 import { initializeClients } from "./modules/clients/clients.js";
 import { initializeServices } from "./modules/services/services.js";
 import { initializeInventory } from "./modules/inventory/inventory.js";
@@ -19,17 +16,28 @@ import {
 import { initializeStatistics } from "./modules/statistics/statistics.js";
 import { initializePurchases } from "./modules/purchases/purchases.js";
 
-// Carica i dati dimostrativi iniziali del calendario.
+// --------------------------------------------------
+// AUTENTICAZIONE
+// --------------------------------------------------
+
+initializeAuth();
+
+// --------------------------------------------------
+// DATI DEMO
+// --------------------------------------------------
+
 state.appointments = createDemoAppointments(state.currentDate);
 
-// Inizializza i moduli di configurazione.
+// --------------------------------------------------
+// INIZIALIZZAZIONE MODULI
+// --------------------------------------------------
+
 const servicesModule = initializeServices();
+
 const settingsModule = initializeSettings();
 
-// Riferimento al Calendario, disponibile dopo la sua inizializzazione.
 let calendarModule;
 
-// Inizializza il modulo Clienti.
 const clientsModule = initializeClients({
     settingsApi: settingsModule,
 
@@ -56,29 +64,28 @@ const clientsModule = initializeClients({
     }
 });
 
-// Avvia il Magazzino.
 const inventoryModule = initializeInventory({
     settingsApi: settingsModule
 });
 
-// Acquisti utilizza il catalogo articoli e registra i carichi tramite Magazzino.
 const purchasesModule = initializePurchases({
     inventoryApi: inventoryModule
 });
 
-// Avvia il Calendario.
 calendarModule = initializeCalendar({
     clientsApi: clientsModule,
     servicesApi: servicesModule,
     settingsApi: settingsModule
 });
 
-// Avvia le statistiche.
 const statisticsModule = initializeStatistics({
     settingsApi: settingsModule
 });
 
-// Avvia la navigazione.
+// --------------------------------------------------
+// NAVIGAZIONE
+// --------------------------------------------------
+
 initializeNavigation({
     onCalendarEnter: renderCalendar,
     onClientsEnter: clientsModule.render,
@@ -89,6 +96,10 @@ initializeNavigation({
     onPurchasesEnter: purchasesModule.render
 });
 
-// Disegna i contenuti iniziali senza cambiare la Dashboard predefinita.
+// --------------------------------------------------
+// RENDER INIZIALE
+// --------------------------------------------------
+
 clientsModule.render();
+
 renderCalendar();
