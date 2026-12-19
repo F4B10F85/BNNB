@@ -41,6 +41,7 @@ const appointmentDetailModal = document.getElementById("appointment-detail-modal
 const appointmentDetailContent = document.getElementById("appointment-detail-content");
 const closeAppointmentDetailButton = document.getElementById("close-appointment-detail");
 const editAppointmentButton = document.getElementById("edit-appointment-button");
+const deleteAppointmentButton = document.getElementById("delete-appointment-button");
 
 let editingAppointmentId = null;
 let viewingAppointmentId = null;
@@ -985,6 +986,43 @@ function closeAppointmentDetails() {
     viewingAppointmentId = null;
 }
 
+/* ============================================
+   ELIMINAZIONE APPUNTAMENTO
+============================================ */
+
+function deleteAppointment() {
+
+    if (!viewingAppointmentId) {
+        return;
+    }
+
+    const appointment = state.appointments.find(
+        item => item.id === viewingAppointmentId
+    );
+
+    if (!appointment) {
+        closeAppointmentDetails();
+        return;
+    }
+
+    const confirmed = confirm(
+        `Vuoi eliminare definitivamente l'appuntamento di ${appointment.customer} del ${formatAppointmentDate(appointment.date)} alle ${appointment.time}?\n\nL'appuntamento verrà rimosso anche dallo storico della cliente.`
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    state.appointments = state.appointments.filter(
+        item => item.id !== viewingAppointmentId
+    );
+
+    closeAppointmentDetails();
+
+    renderCalendar();
+
+}
+
 function formatAppointmentDate(value) {
     if (!value) return "Data non disponibile";
     const date = new Date(`${value}T12:00:00`);
@@ -1004,10 +1042,14 @@ function getAppointmentStatusLabel(status) {
     return labels[status] ?? status ?? "Non specificato";
 }
 
+
 function openAppointmentDetails(appointment) {
     viewingAppointmentId = appointment.id;
+
     const endMinutes = Number(appointment.time.slice(0, 2)) * 60
-        + Number(appointment.time.slice(3, 5)) + Number(appointment.duration || 0);
+        + Number(appointment.time.slice(3, 5))
+        + Number(appointment.duration || 0);
+
     const endTime = `${String(Math.floor(endMinutes / 60)).padStart(2, "0")}:${String(endMinutes % 60).padStart(2, "0")}`;
 
     const rows = [
@@ -1020,6 +1062,10 @@ function openAppointmentDetails(appointment) {
         ["Stato", getAppointmentStatusLabel(appointment.status)]
     ];
 
+    const linkedClient = appointment.clientId
+        ? state.clients.find(client => client.id === appointment.clientId)
+        : null;
+
     appointmentDetailContent.innerHTML = rows.map(([label, value]) => `
         <div class="appointment-detail-row">
             <span>${escapeCalendarText(label)}</span>
@@ -1030,11 +1076,29 @@ function openAppointmentDetails(appointment) {
             <span>Note</span>
             <p>${escapeCalendarText(appointment.notes)}</p>
         </div>
+    ` : "") + (linkedClient ? `
+        <div class="appointment-detail-client-action">
+            <button type="button"
+                class="secondary-button"
+                id="open-client-profile-from-appointment">
+                Apri scheda cliente →
+            </button>
+        </div>
     ` : "");
+
+    const profileButton = document.getElementById(
+        "open-client-profile-from-appointment"
+    );
+
+    profileButton?.addEventListener("click", () => {
+        closeAppointmentDetails();
+        clientsApi?.openProfile(appointment.clientId);
+    });
 
     appointmentDetailModal.classList.add("open");
     appointmentDetailModal.setAttribute("aria-hidden", "false");
 }
+
 
 
 
@@ -1114,6 +1178,8 @@ export function initializeCalendar({
         closeAppointmentDetails();
         openModal("", appointment);
     });
+
+    deleteAppointmentButton.addEventListener("click", deleteAppointment);
 
     serviceSelect.addEventListener("change", () => {
         const selectedService = servicesApi.getActiveServiceById(serviceSelect.value);
@@ -1226,7 +1292,17 @@ export function initializeCalendar({
 
     return {
         render: renderCalendar,
-        openForClient: openAppointmentForClient
+        openForClient: openAppointmentForClient,
+
+        openAppointmentDetailsById: appointmentId => {
+            const appointment = state.appointments.find(
+                item => item.id === appointmentId
+            );
+
+            if (appointment) {
+                openAppointmentDetails(appointment);
+            }
+        }
     };
 }
 

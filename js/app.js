@@ -1,3 +1,4 @@
+
 /* ============================================
    BN - NAIL & BEAUTY
    PUNTO DI INGRESSO DELL'APPLICAZIONE
@@ -6,55 +7,78 @@
 import { state } from "./core/state.js";
 import { createDemoAppointments } from "./data/demo-data.js";
 import { initializeNavigation } from "./core/navigation.js";
+
 import { initializeClients } from "./modules/clients/clients.js";
 import { initializeServices } from "./modules/services/services.js";
 import { initializeInventory } from "./modules/inventory/inventory.js";
 import { initializeSettings } from "./modules/settings/settings.js";
-import { initializeCalendar, renderCalendar } from "./modules/calendar/calendar.js";
+import {
+    initializeCalendar,
+    renderCalendar
+} from "./modules/calendar/calendar.js";
 import { initializeStatistics } from "./modules/statistics/statistics.js";
 import { initializePurchases } from "./modules/purchases/purchases.js";
 
 // Carica i dati dimostrativi iniziali del calendario.
 state.appointments = createDemoAppointments(state.currentDate);
 
-// Il modulo Clienti informa il Calendario quando una nuova cliente
-// viene creata direttamente durante la compilazione di un appuntamento.
+// Inizializza i moduli di configurazione.
+const servicesModule = initializeServices();
+const settingsModule = initializeSettings();
+
+// Riferimento al Calendario, disponibile dopo la sua inizializzazione.
 let calendarModule;
 
+// Inizializza il modulo Clienti.
 const clientsModule = initializeClients({
+    settingsApi: settingsModule,
+
     onClientSaved: client => {
         if (calendarModule) {
             calendarModule.openForClient(client.id);
         }
+    },
+
+    onBookAppointment: clientId => {
+        document.querySelector('.nav-link[data-page="calendar"]')?.click();
+
+        if (calendarModule) {
+            calendarModule.openForClient(clientId);
+        }
+    },
+
+    onOpenAppointment: appointmentId => {
+        document.querySelector('.nav-link[data-page="calendar"]')?.click();
+
+        if (calendarModule) {
+            calendarModule.openAppointmentDetailsById(appointmentId);
+        }
     }
 });
 
-// Avvia il modulo Servizi e rende disponibile il catalogo al Calendario.
-const servicesModule = initializeServices();
-
-// Avvia le impostazioni prima del Magazzino, così i menu possono
-// leggere le categorie e le unità configurate dal centro.
-const settingsModule = initializeSettings();
-
-// Avvia il modulo Magazzino. In questa versione i dati sono in memoria.
-const inventoryModule = initializeInventory({ settingsApi: settingsModule });
+// Avvia il Magazzino.
+const inventoryModule = initializeInventory({
+    settingsApi: settingsModule
+});
 
 // Acquisti utilizza il catalogo articoli e registra i carichi tramite Magazzino.
-const purchasesModule = initializePurchases({ inventoryApi: inventoryModule });
+const purchasesModule = initializePurchases({
+    inventoryApi: inventoryModule
+});
 
-// Avvia il Calendario passando le funzioni necessarie per clienti e servizi.
+// Avvia il Calendario.
 calendarModule = initializeCalendar({
     clientsApi: clientsModule,
     servicesApi: servicesModule,
     settingsApi: settingsModule
 });
 
-// Avvia le statistiche usando gli stessi appuntamenti, servizi e operatori.
+// Avvia le statistiche.
 const statisticsModule = initializeStatistics({
     settingsApi: settingsModule
 });
 
-// Avvia la navigazione e collega le pagine ai rispettivi moduli.
+// Avvia la navigazione.
 initializeNavigation({
     onCalendarEnter: renderCalendar,
     onClientsEnter: clientsModule.render,
@@ -65,6 +89,6 @@ initializeNavigation({
     onPurchasesEnter: purchasesModule.render
 });
 
-// Disegna i contenuti iniziali senza cambiare la pagina Dashboard predefinita.
+// Disegna i contenuti iniziali senza cambiare la Dashboard predefinita.
 clientsModule.render();
 renderCalendar();

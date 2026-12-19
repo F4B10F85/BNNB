@@ -222,12 +222,13 @@
                 CLIENTI
             ====================================== -->
 
+            
             <section class="page-section clients-page" id="clients-page">
 
                 <header class="topbar">
                     <div>
                         <h1>Clienti</h1>
-                        <p>Gestisci l'anagrafica delle clienti del centro</p>
+                        <p>Gestisci le anagrafiche e lo storico delle clienti del centro</p>
                     </div>
                     <div class="topbar-right">
                         <div class="center-status">
@@ -237,51 +238,133 @@
                     </div>
                 </header>
 
-                <section class="clients-toolbar">
-                    <div class="clients-search">
-                        <span aria-hidden="true">⌕</span>
-                        <input type="search" id="client-search"
-                            placeholder="Cerca per nome, cognome o telefono..."
-                            aria-label="Cerca cliente">
-                    </div>
-                    <button class="primary-button" type="button" id="add-client-button">
-                        <span>＋</span> Nuova cliente
-                    </button>
-                </section>
+                <!-- ELENCO CLIENTI -->
+                <div id="clients-list-view">
 
-                <section class="clients-panel">
-                    <div class="clients-panel-heading">
+                    <section class="clients-toolbar">
+                        <div class="clients-search">
+                            <span aria-hidden="true">⌕</span>
+                            <input type="search" id="client-search"
+                                placeholder="Cerca per nome, cognome o telefono..."
+                                aria-label="Cerca cliente">
+                        </div>
+                        <button class="primary-button" type="button" id="add-client-button">
+                            <span>＋</span> Nuova cliente
+                        </button>
+                    </section>
+
+                    <section class="clients-panel">
+                        <div class="clients-panel-heading">
+                            <div>
+                                <h2>Rubrica clienti</h2>
+                                <p id="clients-count">0 clienti registrate</p>
+                            </div>
+                        </div>
+
+                        <div class="clients-table-wrap">
+                            <table class="clients-table">
+                                <thead>
+                                    <tr>
+                                        <th>Nome</th>
+                                        <th>Cognome</th>
+                                        <th>Telefono</th>
+                                        <th>Comune</th>
+                                        <th aria-label="Azioni"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="clients-table-body"></tbody>
+                            </table>
+
+                            <div class="clients-empty" id="clients-empty">
+                                <div class="clients-empty-icon">♙</div>
+                                <h3>Nessuna cliente presente</h3>
+                                <p>Le clienti che aggiungerai compariranno qui.</p>
+                                <button class="secondary-button" type="button" id="empty-add-client">
+                                    Aggiungi la prima cliente
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                </div>
+
+                <!-- SCHEDA CLIENTE -->
+                <section class="clients-profile-view" id="clients-profile-view" hidden>
+
+                    <div class="clients-profile-toolbar">
+                        <button type="button" class="secondary-button" id="back-to-clients">
+                            ← Torna alle clienti
+                        </button>
+                    </div>
+
+                    <section class="clients-profile-header">
+                        <div class="clients-profile-avatar" id="profile-avatar">CL</div>
+
+                        <div class="clients-profile-identity">
+                            <span class="clients-profile-eyebrow">SCHEDA CLIENTE</span>
+                            <h2 id="profile-client-name">Nome cliente</h2>
+                            <p id="profile-client-contact"></p>
+                        </div>
+
+                        <button type="button" class="secondary-button" id="edit-profile-client">
+                            Modifica anagrafica
+                        </button>
+                    </section>
+
+                    <section class="clients-profile-summary">
+                        <article class="clients-profile-stat">
+                            <span>Appuntamenti totali</span>
+                            <strong id="profile-total-appointments">0</strong>
+                        </article>
+
+                        <article class="clients-profile-stat">
+                            <span>Prossimi appuntamenti</span>
+                            <strong id="profile-upcoming-appointments">0</strong>
+                        </article>
+
+                        <article class="clients-profile-stat">
+                            <span>Appuntamenti completati</span>
+                            <strong id="profile-completed-appointments">0</strong>
+                        </article>
+                    </section>
+
+                    <div class="clients-profile-section-heading">
                         <div>
-                            <h2>Rubrica clienti</h2>
-                            <p id="clients-count">0 clienti registrate</p>
+                            <h2>Appuntamenti</h2>
+                            <p>Storico e prenotazioni future della cliente</p>
                         </div>
+
+                        <button type="button" class="primary-button" id="profile-new-appointment">
+                            ＋ Prenota nuovo appuntamento
+                        </button>
                     </div>
 
-                    <div class="clients-table-wrap">
-                        <table class="clients-table">
-                            <thead>
-                                <tr>
-                                    <th>Nome</th>
-                                    <th>Cognome</th>
-                                    <th>Telefono</th>
-                                    <th>Comune</th>
-                                    <th aria-label="Azioni"></th>
-                                </tr>
-                            </thead>
-                            <tbody id="clients-table-body"></tbody>
-                        </table>
-                        <div class="clients-empty" id="clients-empty">
-                            <div class="clients-empty-icon">♙</div>
-                            <h3>Nessuna cliente presente</h3>
-                            <p>Le clienti che aggiungerai compariranno qui.</p>
-                            <button class="secondary-button" type="button" id="empty-add-client">
-                                Aggiungi la prima cliente
-                            </button>
+                    <section class="clients-appointments-panel">
+
+                        <div class="clients-appointments-group">
+                            <div class="clients-appointments-heading">
+                                <h3>Prossimi appuntamenti</h3>
+                                <span id="profile-upcoming-count">0</span>
+                            </div>
+
+                            <div id="profile-upcoming-list" class="clients-appointments-list"></div>
                         </div>
-                    </div>
+
+                        <div class="clients-appointments-group">
+                            <div class="clients-appointments-heading">
+                                <h3>Storico appuntamenti</h3>
+                                <span id="profile-history-count">0</span>
+                            </div>
+
+                            <div id="profile-history-list" class="clients-appointments-list"></div>
+                        </div>
+
+                    </section>
+
                 </section>
 
             </section>
+
 
 
             <!-- =====================================
@@ -1061,7 +1144,21 @@
             <div id="appointment-detail-content" class="appointment-detail-content"></div>
 
             <div class="modal-actions">
-                <button type="button" class="primary-button" id="edit-appointment-button">Modifica appuntamento</button>
+
+                <button
+                    type="button"
+                    class="secondary-button"
+                    id="delete-appointment-button">
+                    Elimina appuntamento
+                </button>
+
+                <button
+                    type="button"
+                    class="primary-button"
+                    id="edit-appointment-button">
+                    Modifica appuntamento
+                </button>
+
             </div>
         </div>
     </div>

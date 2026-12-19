@@ -246,3 +246,337 @@
         width: 100%;
     }
 }
+
+
+/* =====================================
+   COLLEGAMENTO ALLA SCHEDA CLIENTE
+===================================== */
+
+.client-name-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--primary-dark);
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.client-name-link:hover {
+    text-decoration: underline;
+}
+
+/* =====================================
+   SCHEDA CLIENTE
+===================================== */
+
+.clients-profile-view[hidden] {
+    display: none;
+}
+
+.clients-profile-toolbar {
+    margin-bottom: 18px;
+}
+
+.clients-profile-header {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+}
+
+.clients-profile-avatar {
+    display: grid;
+    place-items: center;
+    flex: 0 0 64px;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+    font-size: 21px;
+    font-weight: 600;
+}
+
+.clients-profile-identity {
+    flex: 1;
+    min-width: 0;
+}
+
+.clients-profile-eyebrow {
+    color: var(--text-soft);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 1px;
+}
+
+.clients-profile-identity h2 {
+    margin: 5px 0;
+    color: var(--text);
+    font-size: 21px;
+    font-weight: 600;
+}
+
+.clients-profile-identity p {
+    color: var(--text-soft);
+    font-size: 12px;
+}
+
+.clients-profile-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin: 18px 0 28px;
+}
+
+.clients-profile-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 19px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.clients-profile-stat span {
+    color: var(--text-soft);
+    font-size: 11px;
+}
+
+.clients-profile-stat strong {
+    color: var(--text);
+    font-size: 24px;
+    font-weight: 600;
+}
+
+.clients-profile-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 15px;
+}
+
+.clients-profile-section-heading h2 {
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.clients-profile-section-heading p {
+    margin-top: 4px;
+    color: var(--text-soft);
+    font-size: 11px;
+}
+
+.clients-appointments-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.clients-appointments-group {
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    box-shadow: var(--shadow);
+}
+
+.clients-appointments-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 17px 20px;
+    border-bottom: 1px solid var(--border);
+}
+
+.clients-appointments-heading h3 {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.clients-appointments-heading > span {
+    display: grid;
+    place-items: center;
+    min-width: 25px;
+    height: 25px;
+    padding: 0 7px;
+    border-radius: 20px;
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.clients-appointments-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.client-appointment-card {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 17px;
+    padding: 17px 20px;
+    border-bottom: 1px solid #f3eae7;
+}
+
+.client-appointment-card:last-child {
+    border-bottom: 0;
+}
+
+.client-appointment-date {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    min-height: 51px;
+    border-radius: 9px;
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+}
+
+.client-appointment-date strong {
+    font-size: 19px;
+    line-height: 1.2;
+}
+
+.client-appointment-date span {
+    font-size: 10px;
+    text-transform: capitalize;
+}
+
+.client-appointment-details {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.client-appointment-details strong {
+    overflow: hidden;
+    color: var(--text);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.client-appointment-details span {
+    color: var(--text-soft);
+    font-size: 10px;
+}
+
+.client-appointment-status {
+    padding: 6px 9px;
+    border-radius: 20px;
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.client-appointment-status.completed {
+    background: #e9f2ec;
+    color: #527a60;
+}
+
+.client-appointment-status.pending {
+    background: #f8f0df;
+    color: #987b43;
+}
+
+.client-appointment-status.cancelled {
+    background: #f5e9e9;
+    color: #a45e5e;
+}
+
+.client-appointment-open {
+    padding: 7px 9px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--primary-dark);
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.client-appointment-open:hover {
+    background: var(--primary-soft);
+}
+
+.clients-appointments-empty {
+    padding: 25px 20px;
+    color: var(--text-soft);
+    font-size: 12px;
+    text-align: center;
+}
+
+.appointment-detail-client-action {
+    display: flex;
+    justify-content: flex-start;
+    padding-top: 15px;
+}
+
+/* =====================================
+   RESPONSIVE SCHEDA CLIENTE
+===================================== */
+
+@media (max-width: 700px) {
+    .clients-profile-header {
+        flex-wrap: wrap;
+        padding: 18px;
+    }
+
+    .clients-profile-header > button {
+        width: 100%;
+    }
+
+    .clients-profile-summary {
+        grid-template-columns: 1fr;
+        gap: 9px;
+    }
+
+    .clients-profile-stat {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 16px;
+    }
+
+    .clients-profile-stat strong {
+        font-size: 20px;
+    }
+
+    .clients-profile-section-heading {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .clients-profile-section-heading .primary-button {
+        width: 100%;
+    }
+
+    .client-appointment-card {
+        grid-template-columns: 48px minmax(0, 1fr) auto;
+        gap: 10px;
+        padding: 14px;
+    }
+
+    .client-appointment-status {
+        grid-column: 2;
+        justify-self: start;
+    }
+
+    .client-appointment-open {
+        grid-column: 3;
+        grid-row: 1 / span 2;
+    }
+}
