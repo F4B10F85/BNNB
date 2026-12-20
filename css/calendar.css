@@ -58,7 +58,8 @@
 }
 
 .time-slot {
-    height: 60px;
+    height: var(--slot-height, 60px);
+    box-sizing: border-box;
     display: flex;
     justify-content: center;
     padding-top: 7px;
@@ -69,16 +70,16 @@
 
 .day-body {
     position: relative;
-    height: 600px;
+    height: var(--calendar-height, 600px);
     border-left: 1px solid var(--border);
 
     background-image:
         repeating-linear-gradient(
             to bottom,
             transparent 0,
-            transparent 59px,
-            #f1e9e6 59px,
-            #f1e9e6 60px
+            transparent calc(var(--slot-height, 60px) - 1px),
+            #f1e9e6 calc(var(--slot-height, 60px) - 1px),
+            #f1e9e6 var(--slot-height, 60px)
         );
 }
 

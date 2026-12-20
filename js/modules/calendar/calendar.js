@@ -11,6 +11,17 @@ let clientsApi = null;
 let servicesApi = null;
 let settingsApi = null;
 
+// Sincronizza le dimensioni della griglia CSS con le costanti del calendario.
+document.documentElement.style.setProperty(
+    "--slot-height",
+    `${SLOT_HEIGHT}px`
+);
+
+document.documentElement.style.setProperty(
+    "--calendar-height",
+    `${(END_HOUR - START_HOUR) * SLOT_HEIGHT}px`
+);
+
 /* ============================================
    ELEMENTI HTML
 ============================================ */

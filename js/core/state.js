@@ -1,6 +1,6 @@
 
-export const START_HOUR = 9;
-export const END_HOUR = 19;
+export const START_HOUR = 8;
+export const END_HOUR = 20;
 export const SLOT_HEIGHT = 60;
 
 export const state = {
