@@ -36,7 +36,7 @@ export async function loadCalendarData() {
             .order("last_name"),
 
         supabase.from("services")
-            .select("id, name, description, duration, is_active")
+            .select("id, name, description, duration, price, is_active")
             .order("name"),
 
         supabase.from("operators")
@@ -47,7 +47,7 @@ export async function loadCalendarData() {
         supabase.from("appointments")
             .select(`
                 id, appointment_date, start_time, duration,
-                client_id, service_id, operator_id, notes
+                client_id, service_id, operator_id, notes, price
             `)
             .order("appointment_date")
             .order("start_time"),
@@ -101,6 +101,7 @@ export async function loadCalendarData() {
         name: service.name,
         description: service.description || "",
         duration: service.duration,
+        price: service.price === null ? null : Number(service.price),
         active: service.is_active
     }));
 
@@ -144,6 +145,10 @@ export async function loadCalendarData() {
             time: String(appointment.start_time).slice(0, 5),
 
             duration: appointment.duration,
+
+            price: appointment.price === null
+                ? null
+                : Number(appointment.price),
 
             clientId: appointment.client_id,
 
@@ -199,7 +204,8 @@ export async function createCalendarAppointment(appointment) {
             client_id: appointment.clientId,
             service_id: appointment.serviceId,
             operator_id: appointment.operator,
-            notes: appointment.notes || ""
+            notes: appointment.notes || "",
+            price: appointment.price ?? null
         })
         .select()
         .single();
@@ -234,7 +240,8 @@ export async function updateCalendarAppointment(appointment) {
             client_id: appointment.clientId,
             service_id: appointment.serviceId,
             operator_id: appointment.operator,
-            notes: appointment.notes || ""
+            notes: appointment.notes || "",
+            price: appointment.price ?? null
         })
         .eq("id", appointment.id);
 

@@ -47,6 +47,7 @@ const cancelModalButton = document.getElementById("cancel-modal");
 
 const serviceSelect = document.getElementById("service-name");
 const durationSelect = document.getElementById("appointment-duration");
+const appointmentPriceInput = document.getElementById("appointment-price");
 const customerSelect = document.getElementById("customer-select");
 
 const appointmentDetailModal = document.getElementById("appointment-detail-modal");
@@ -1229,11 +1230,19 @@ function openModal(selectedClientId = "", appointment = null) {
         document.getElementById("appointment-date").value = appointment.date;
         document.getElementById("appointment-time").value = appointment.time;
         durationSelect.value = appointment.duration;
+
+        // Mantiene il prezzo storico dell'appuntamento.
+        appointmentPriceInput.value = appointment.price ?? "";
+
         document.getElementById("appointment-notes").value = appointment.notes ?? "";
+
         if (modalTitle) modalTitle.textContent = "Modifica appuntamento";
         if (modalDescription) modalDescription.textContent = "Modifica i dati della prenotazione";
         if (saveAppointmentButton) saveAppointmentButton.textContent = "Salva modifiche";
+
     } else {
+        appointmentPriceInput.value = "";
+
         if (modalTitle) modalTitle.textContent = "Nuovo appuntamento";
         if (modalDescription) modalDescription.textContent = "Inserisci i dati della prenotazione";
         if (saveAppointmentButton) saveAppointmentButton.textContent = "Salva appuntamento";
@@ -1302,6 +1311,19 @@ async function deleteAppointment() {
 
 }
 
+function formatAppointmentPrice(price) {
+
+    if (price === null || price === undefined || price === "") {
+        return "Non indicato";
+    }
+
+    return new Intl.NumberFormat("it-IT", {
+        style: "currency",
+        currency: "EUR"
+    }).format(Number(price));
+}
+
+
 function formatAppointmentDate(value) {
     if (!value) return "Data non disponibile";
     const date = new Date(`${value}T12:00:00`);
@@ -1337,6 +1359,7 @@ function openAppointmentDetails(appointment) {
         ["Data", formatAppointmentDate(appointment.date)],
         ["Orario", `${appointment.time} – ${endTime}`],
         ["Durata", `${appointment.duration} minuti`],
+        ["Prezzo", formatAppointmentPrice(appointment.price)],
         ["Operatrice", getOperatorName(appointment.operator)],
         ["Stato", getAppointmentStatusLabel(appointment.status)]
     ];
@@ -1461,11 +1484,28 @@ export function initializeCalendar({
     deleteAppointmentButton.addEventListener("click", deleteAppointment);
 
     serviceSelect.addEventListener("change", () => {
-        const selectedService = servicesApi.getActiveServiceById(serviceSelect.value);
+
+        const selectedService = servicesApi.getActiveServiceById(
+            serviceSelect.value
+        );
+
         if (selectedService) {
+
             durationSelect.value = selectedService.duration;
+
+            // Nei nuovi appuntamenti proponiamo il prezzo del listino.
+            // Negli appuntamenti esistenti conserviamo il prezzo storico.
+            if (!editingAppointmentId) {
+                appointmentPriceInput.value = selectedService.price ?? "";
+            }
+
         } else {
+
             durationSelect.value = "";
+
+            if (!editingAppointmentId) {
+                appointmentPriceInput.value = "";
+            }
         }
     });
 
@@ -1503,11 +1543,27 @@ export function initializeCalendar({
         const date = document.getElementById("appointment-date").value;
         const time = document.getElementById("appointment-time").value;
         const duration = Number(durationSelect.value);
+
+        const priceValue = appointmentPriceInput.value.trim();
+
+        const price = priceValue === ""
+            ? null
+            : Number(priceValue);
+
         const operator = appointmentOperatorSelect.value;
         const notes = document.getElementById("appointment-notes").value.trim();
 
         if (!customer || !service || !date || !time || !duration) {
             alert("Compila tutti i campi obbligatori.");
+            return;
+        }
+
+        if (
+            price !== null &&
+            (!Number.isFinite(price) || price < 0 || price > 99999999.99)
+        ) {
+            alert("Inserisci un prezzo valido, maggiore o uguale a zero.");
+            appointmentPriceInput.focus();
             return;
         }
 
@@ -1585,6 +1641,7 @@ export function initializeCalendar({
             date,
             time,
             duration,
+            price,
             customer,
             clientId: selectedClient?.id ?? existingAppointment?.clientId ?? null,
             service,

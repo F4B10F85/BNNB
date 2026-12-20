@@ -9,9 +9,10 @@ export async function createServiceRecord(service) {
             name: service.name,
             description: service.description,
             duration: service.duration,
+            price: service.price,
             is_active: service.active
         })
-        .select("id, name, description, duration, is_active")
+        .select("id, name, description, duration, price, is_active")
         .single();
 
     if (error) {
@@ -26,6 +27,7 @@ export async function createServiceRecord(service) {
             name: data.name,
             description: data.description || "",
             duration: data.duration,
+            price: data.price === null ? null : Number(data.price),
             active: data.is_active
         }
     };
@@ -39,10 +41,11 @@ export async function updateServiceRecord(service) {
             name: service.name,
             description: service.description,
             duration: service.duration,
+            price: service.price,
             is_active: service.active
         })
         .eq("id", service.id)
-        .select("id, name, description, duration, is_active")
+        .select("id, name, description, duration, price, is_active")
         .single();
 
     if (error) {
@@ -57,6 +60,7 @@ export async function updateServiceRecord(service) {
             name: data.name,
             description: data.description || "",
             duration: data.duration,
+            price: data.price === null ? null : Number(data.price),
             active: data.is_active
         }
     };

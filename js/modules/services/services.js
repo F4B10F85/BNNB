@@ -25,6 +25,7 @@ const serviceModalTitle = document.getElementById("service-modal-title");
 const serviceNameInput = document.getElementById("service-name-input");
 const serviceDescriptionInput = document.getElementById("service-description-input");
 const serviceDurationInput = document.getElementById("service-duration-input");
+const servicePriceInput = document.getElementById("service-price-input");
 const serviceStatusInput = document.getElementById("service-status-input");
 
 /* ============================================
@@ -72,6 +73,18 @@ function createCell(value) {
     const cell = document.createElement("td");
     cell.textContent = value;
     return cell;
+}
+
+function formatServicePrice(price) {
+
+    if (price === null || price === undefined || price === "") {
+        return "—";
+    }
+
+    return new Intl.NumberFormat("it-IT", {
+        style: "currency",
+        currency: "EUR"
+    }).format(Number(price));
 }
 
 /* ============================================
@@ -137,6 +150,8 @@ export function renderServices() {
         row.appendChild(descriptionCell);
 
         row.appendChild(createCell(`${service.duration} min`));
+
+        row.appendChild(createCell(formatServicePrice(service.price)));
 
         const statusCell = document.createElement("td");
 
@@ -233,10 +248,12 @@ function openServiceModal(serviceId = null) {
         serviceNameInput.value = service.name;
         serviceDescriptionInput.value = service.description;
         serviceDurationInput.value = service.duration;
+        servicePriceInput.value = service.price ?? "";
         serviceStatusInput.checked = service.active;
 
     } else {
 
+        servicePriceInput.value = "";
         serviceStatusInput.checked = true;
     }
 
@@ -318,8 +335,19 @@ async function saveService(event) {
     const duration = Number(serviceDurationInput.value);
     const active = serviceStatusInput.checked;
 
+    const priceValue = servicePriceInput.value.trim();
+    const price = priceValue === "" ? null : Number(priceValue);
+
     if (!name || !Number.isInteger(duration) || duration < 5 || duration > 480) {
         alert("Inserisci un nome e una durata valida, compresa tra 5 e 480 minuti.");
+        return;
+    }
+
+    if (
+        price !== null &&
+        (!Number.isFinite(price) || price < 0 || price > 99999999.99)
+    ) {
+        alert("Inserisci un prezzo valido, compreso tra 0 e 99.999.999,99 €.");
         return;
     }
 
@@ -338,6 +366,7 @@ async function saveService(event) {
         name,
         description,
         duration,
+        price,
         active
     };
 
