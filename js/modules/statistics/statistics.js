@@ -472,10 +472,128 @@ function renderRanking(
     }).join("");
 }
 
+function renderPieChart(container, rows, emptyMessage) {
+    if (!container) return;
+
+    if (!rows.length) {
+        showEmpty(container, emptyMessage);
+        return;
+    }
+
+    const items = rows
+        .slice(0, 8)
+        .filter(item => item.count > 0);
+
+    const total = items.reduce(
+        (sum, item) => sum + item.count,
+        0
+    );
+
+    if (!total) {
+        showEmpty(container, emptyMessage);
+        return;
+    }
+
+    const colors = [
+        "#c9aabb",
+        "#ad8fa3",
+        "#dfc8d5",
+        "#94758b",
+        "#eadce4",
+        "#b99caf",
+        "#d4b8c8",
+        "#806b79"
+    ];
+
+    let currentAngle = 0;
+
+    const segments = items.map((item, index) => {
+        const percentage = (item.count / total) * 100;
+        const start = currentAngle;
+        const end = currentAngle + percentage;
+
+        currentAngle = end;
+
+        return {
+            ...item,
+            percentage,
+            color: colors[index % colors.length],
+            start,
+            end
+        };
+    });
+
+    const gradient = segments
+        .map(item =>
+            `${item.color} ${item.start}% ${item.end}%`
+        )
+        .join(", ");
+
+    container.innerHTML = `
+        <div style="
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 28px;
+            flex-wrap: wrap;
+            padding: 16px 8px;
+        ">
+            <div style="
+                width: 180px;
+                height: 180px;
+                min-width: 180px;
+                border-radius: 50%;
+                background: conic-gradient(${gradient});
+                flex-shrink: 0;
+            "></div>
+
+            <div style="
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+                min-width: 140px;
+                flex: 1;
+            ">
+                ${segments.map(item => `
+                    <div style="
+                        display: flex;
+                        align-items: center;
+                        gap: 9px;
+                        font-size: 12px;
+                    ">
+                        <span style="
+                            width: 11px;
+                            height: 11px;
+                            min-width: 11px;
+                            border-radius: 3px;
+                            background: ${item.color};
+                        "></span>
+
+                        <span style="
+                            flex: 1;
+                            color: #806b79;
+                        " title="${escapeHtml(item.label)}">
+                            ${escapeHtml(item.label)}
+                        </span>
+
+                        <strong style="
+                            color: #574653;
+                            white-space: nowrap;
+                        ">
+                            ${item.count}
+                        </strong>
+                    </div>
+                `).join("")}
+            </div>
+        </div>
+    `;
+}
+
 
 // --------------------------------------------
 // GRAFICO SETTIMANALE
 // --------------------------------------------
+
 
 function renderWeekChart(appointments) {
     if (!weekChart) return;
@@ -512,8 +630,17 @@ function renderWeekChart(appointments) {
 
         return `
             <div class="statistics-week-column">
-                <strong class="statistics-week-value">
-                    ${item.count}
+
+                <strong
+                    class="statistics-week-value"
+                    style="
+                        display: block;
+                        height: 20px;
+                        min-height: 20px;
+                        line-height: 20px;
+                    "
+                >
+                    ${item.count > 0 ? item.count : ""}
                 </strong>
 
                 <div class="statistics-week-track">
@@ -526,10 +653,12 @@ function renderWeekChart(appointments) {
                 <small class="statistics-week-label">
                     ${item.label}
                 </small>
+
             </div>
         `;
     }).join("");
 }
+
 
 
 // --------------------------------------------
@@ -580,6 +709,7 @@ function renderKpis(appointments) {
 // TREND TEMPORALE
 // --------------------------------------------
 
+
 function getTrendBuckets(appointments) {
     const range = getPeriodRange();
 
@@ -590,69 +720,90 @@ function getTrendBuckets(appointments) {
         return [];
     }
 
-    const totalDays = Math.round(
-        (end - start) / 86400000
-    ) + 1;
-
-    let mode = "day";
-
-    if (totalDays > 60) {
-        mode = "month";
-    } else if (totalDays > 21) {
-        mode = "week";
-    }
-
+    const period = periodSelect?.value || "month";
     const buckets = new Map();
 
-    appointments.forEach(appointment => {
-        const date = parseDate(appointment.date);
+    // Quest'anno: 12 mesi, da gennaio a dicembre.
+    if (period === "year") {
+        for (let month = 0; month < 12; month++) {
+            const date = new Date(
+                start.getFullYear(),
+                month,
+                1
+            );
 
-        if (!date) return;
-
-        let key;
-        let label;
-
-        if (mode === "month") {
-            key = `${date.getFullYear()}-${String(
-                date.getMonth() + 1
+            const key = `${date.getFullYear()}-${String(
+                month + 1
             ).padStart(2, "0")}`;
 
-            label = date.toLocaleDateString("it-IT", {
-                month: "short",
-                year: "2-digit"
-            });
-        } else if (mode === "week") {
-            const monday = new Date(date);
-            const weekday = (monday.getDay() + 6) % 7;
-
-            monday.setDate(monday.getDate() - weekday);
-
-            key = dateKey(monday);
-
-            label = monday.toLocaleDateString("it-IT", {
-                day: "2-digit",
-                month: "2-digit"
-            });
-        } else {
-            key = dateKey(date);
-
-            label = date.toLocaleDateString("it-IT", {
-                day: "2-digit",
-                month: "2-digit"
-            });
-        }
-
-        if (!buckets.has(key)) {
             buckets.set(key, {
                 key,
-                label,
+                label: date.toLocaleDateString("it-IT", {
+                    month: "short"
+                }),
+                fullLabel: date.toLocaleDateString("it-IT", {
+                    month: "long",
+                    year: "numeric"
+                }),
                 count: 0,
                 value: 0,
                 pricedCount: 0
             });
         }
 
-        const bucket = buckets.get(key);
+        appointments.forEach(appointment => {
+            const date = parseDate(appointment.date);
+            if (!date) return;
+
+            const key = `${date.getFullYear()}-${String(
+                date.getMonth() + 1
+            ).padStart(2, "0")}`;
+
+            const bucket = buckets.get(key);
+            if (!bucket) return;
+
+            bucket.count++;
+
+            const price = getAppointmentPrice(appointment);
+
+            if (price !== null) {
+                bucket.value += price;
+                bucket.pricedCount++;
+            }
+        });
+
+        return [...buckets.values()];
+    }
+
+    // Tutti gli altri periodi: una barra per ogni giorno.
+    const cursor = new Date(start);
+
+    while (cursor <= end) {
+        const key = dateKey(cursor);
+
+        buckets.set(key, {
+            key,
+            label: String(cursor.getDate()).padStart(2, "0"),
+            fullLabel: cursor.toLocaleDateString("it-IT", {
+                weekday: "long",
+                day: "2-digit",
+                month: "long",
+                year: "numeric"
+            }),
+            count: 0,
+            value: 0,
+            pricedCount: 0
+        });
+
+        cursor.setDate(cursor.getDate() + 1);
+    }
+
+    appointments.forEach(appointment => {
+        const date = parseDate(appointment.date);
+        if (!date) return;
+
+        const bucket = buckets.get(dateKey(date));
+        if (!bucket) return;
 
         bucket.count++;
 
@@ -664,94 +815,137 @@ function getTrendBuckets(appointments) {
         }
     });
 
-    return [...buckets.values()]
-        .sort((a, b) => a.key.localeCompare(b.key));
+    return [...buckets.values()];
 }
 
+
+
+
 function renderTrendChart(appointments) {
-    if (!trendChart) return;
+    const chart = document.getElementById("statistics-trend-chart");
+
+    if (!chart) return;
 
     const buckets = getTrendBuckets(appointments);
 
     if (!buckets.length) {
-        showEmpty(
-            trendChart,
-            "Non ci sono appuntamenti nel periodo selezionato."
-        );
-
+        chart.innerHTML = `
+            <div class="statistics-empty">
+                Nessun dato disponibile per il periodo selezionato.
+            </div>
+        `;
         return;
     }
 
-    const max = Math.max(
-        1,
-        ...buckets.map(item => item.count)
+    const maxValue = Math.max(
+        ...buckets.map(bucket => bucket.count),
+        1
     );
 
-    trendChart.innerHTML = `
+    const selectedPeriod = periodSelect.value;
+
+    // Etichette: tutte nel mese, diradate negli ultimi 3 mesi.
+    function showLabel(index) {
+        if (selectedPeriod === "quarter") {
+            return index % 5 === 0 || index === buckets.length - 1;
+        }
+
+        return true;
+    }
+
+    const minWidth =
+        buckets.length > 60 ? 1100 :
+        buckets.length > 14 ? 760 :
+        0;
+
+    const chartHeight = 130;
+
+    chart.innerHTML = `
         <div style="
-            display:grid;
-            grid-template-columns:repeat(${buckets.length}, minmax(0, 1fr));
-            gap:10px;
-            align-items:end;
-            min-height:190px;
+            width: 100%;
+            overflow-x: auto;
+            padding-bottom: 8px;
         ">
-            ${buckets.map(item => {
-                const height = Math.max(
-                    3,
-                    (item.count / max) * 125
-                );
+            <div style="
+                display: grid;
+                grid-template-columns: repeat(${buckets.length}, minmax(0, 1fr));
+                gap: 8px;
+                align-items: stretch;
+                min-width: ${minWidth ? `${minWidth}px` : "100%"};
+            ">
+                ${buckets.map((bucket, index) => {
+                    const barHeight = bucket.count > 0
+                        ? (bucket.count / maxValue) * chartHeight
+                        : 0;
 
-                return `
-                    <div style="
-                        display:flex;
-                        flex-direction:column;
-                        align-items:center;
-                        gap:8px;
-                        min-width:0;
-                    ">
-                        <strong style="
-                            color:#705b69;
-                            font-size:11px;
-                        ">
-                            ${item.count}
-                        </strong>
-
+                    return `
                         <div style="
-                            display:flex;
-                            align-items:end;
-                            width:100%;
-                            height:130px;
-                            overflow:hidden;
-                            border-radius:6px;
-                            background:#faf6f8;
+                            display: grid;
+                            grid-template-rows: 20px ${chartHeight}px 24px;
+                            height: 174px;
+                            min-width: 0;
                         ">
-                            <span style="
-                                display:block;
-                                width:100%;
-                                height:${height}px;
-                                border-radius:6px 6px 0 0;
-                                background:#c9aabb;
-                            "></span>
-                        </div>
 
-                        <small style="
-                            color:#948590;
-                            font-size:10px;
-                            text-align:center;
-                        ">
-                            ${escapeHtml(item.label)}
-                        </small>
-                    </div>
-                `;
-            }).join("")}
+                            <div style="
+                                height: 20px;
+                                line-height: 20px;
+                                font-size: 11px;
+                                font-weight: 600;
+                                color: #806b79;
+                                text-align: center;
+                            ">
+                                ${bucket.count > 0 ? bucket.count : ""}
+                            </div>
+
+                            <div style="
+                                height: ${chartHeight}px;
+                                width: 100%;
+                                display: flex;
+                                align-items: flex-end;
+                                justify-content: center;
+                                border-bottom: 1px solid #e8dfe4;
+                                box-sizing: border-box;
+                                background: rgba(201, 170, 187, 0.13);
+                            ">
+                                <div
+                                    title="${bucket.fullLabel}: ${bucket.count} appuntamenti"
+                                    style="
+                                        width: 55%;
+                                        height: ${barHeight}px;
+                                        min-height: ${bucket.count > 0 ? "2px" : "0"};
+                                        background: #c9aabb;
+                                        border-radius: 5px 5px 0 0;
+                                        box-sizing: border-box;
+                                    "
+                                ></div>
+                            </div>
+
+                            <div style="
+                                height: 24px;
+                                line-height: 24px;
+                                font-size: 10px;
+                                color: #806b79;
+                                text-align: center;
+                                white-space: nowrap;
+                            ">
+                                ${showLabel(index) ? bucket.label : ""}
+                            </div>
+
+                        </div>
+                    `;
+                }).join("")}
+            </div>
         </div>
     `;
 }
 
 
+
+
 // --------------------------------------------
 // CLASSIFICHE PANORAMICA
 // --------------------------------------------
+
 
 function renderOverviewRankings(appointments) {
     const services = new Map();
@@ -787,18 +981,21 @@ function renderOverviewRankings(appointments) {
             a.label.localeCompare(b.label, "it")
         );
 
-    renderRanking(
+    // PANORAMICA - PRESTAZIONI
+    renderPieChart(
         servicesChart,
         serviceRows,
         "Nessun servizio registrato nel periodo."
     );
 
-    renderRanking(
+    // PANORAMICA - TEAM
+    renderPieChart(
         operatorsChart,
         operatorRows,
         "Nessun appuntamento nel periodo."
     );
 }
+
 
 
 // --------------------------------------------
@@ -936,7 +1133,7 @@ function renderServiceStatistics(appointments) {
         }
     });
 
-    renderRanking(
+    renderPieChart(
         serviceDemandChart,
         [...demand]
             .map(([label, count]) => ({ label, count }))

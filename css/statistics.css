@@ -289,6 +289,23 @@
     font-size: 11px;
 }
 
+
+.statistics-overview-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 17px;
+    align-items: stretch;
+    width: 100%;
+}
+
+.statistics-overview-grid .statistics-distribution-panel {
+    grid-column: 1 / -1;
+}
+
+.statistics-overview-grid > .statistics-panel:not(.statistics-distribution-panel) {
+    grid-column: auto;
+}
+
 /* =========================================================
    GRAFICO SETTIMANALE
    ========================================================= */
@@ -594,3 +611,14 @@
         gap: 7px;
     }
 }
+
+.statistics-section-intro h2 {
+    color: #83586c;
+    font-style: italic;
+}
+
+.statistics-eyebrow {
+    color: #83586c;
+    font-style: italic;
+}
+
