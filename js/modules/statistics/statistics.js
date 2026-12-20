@@ -472,7 +472,7 @@ function renderRanking(
     }).join("");
 }
 
-function renderPieChart(container, rows, emptyMessage) {
+function renderPieChart(container, rows, emptyMessage, valueFormatter = value => String(value)) {
     if (!container) return;
 
     if (!rows.length) {
@@ -580,7 +580,7 @@ function renderPieChart(container, rows, emptyMessage) {
                             color: #574653;
                             white-space: nowrap;
                         ">
-                            ${item.count}
+                            ${escapeHtml(valueFormatter(item.count))}
                         </strong>
                     </div>
                 `).join("")}
@@ -1002,11 +1002,15 @@ function renderOverviewRankings(appointments) {
 // SEZIONE CLIENTI
 // --------------------------------------------
 
+
 function renderClientStatistics(appointments) {
     if (!clientTypesChart && !clientFrequencyChart) return;
 
-    const history = getAppointments();
+    // ----------------------------------------
+    // STORICO COMPLETO DEI CLIENTI
+    // ----------------------------------------
 
+    const history = getAppointments();
     const firstAppearance = new Map();
 
     history.forEach(appointment => {
@@ -1022,6 +1026,10 @@ function renderClientStatistics(appointments) {
         }
     });
 
+    // ----------------------------------------
+    // CLIENTI PRESENTI NEL PERIODO SELEZIONATO
+    // ----------------------------------------
+
     const clientCounts = new Map();
 
     appointments.forEach(appointment => {
@@ -1033,21 +1041,26 @@ function renderClientStatistics(appointments) {
         );
     });
 
-    let firstSeenInPeriod = 0;
-    let alreadyInHistory = 0;
+    // ----------------------------------------
+    // GRAFICO 1: NUOVE E ABITUALI
+    // ----------------------------------------
+
+    const range = getPeriodRange();
+
+    let newClients = 0;
+    let existingClients = 0;
 
     clientCounts.forEach((count, key) => {
         const firstDate = firstAppearance.get(key);
-        const range = getPeriodRange();
 
         if (
             firstDate &&
             firstDate >= range.start &&
             firstDate <= range.end
         ) {
-            firstSeenInPeriod++;
+            newClients++;
         } else {
-            alreadyInHistory++;
+            existingClients++;
         }
     });
 
@@ -1055,49 +1068,54 @@ function renderClientStatistics(appointments) {
         clientTypesChart,
         [
             {
-                label: "Prima comparsa nei dati",
-                count: firstSeenInPeriod
+                label: "Nuove clienti",
+                count: newClients
             },
             {
-                label: "Già presenti nello storico",
-                count: alreadyInHistory
+                label: "Clienti abituali",
+                count: existingClients
             }
         ].filter(item => item.count > 0),
         "Non ci sono clienti da analizzare."
     );
 
-    const frequency = new Map();
+    // ----------------------------------------
+    // GRAFICO 2: FREQUENZA DI RITORNO
+    // ----------------------------------------
+
+    const frequency = {
+        "1 appuntamento": 0,
+        "2 appuntamenti": 0,
+        "3-4 appuntamenti": 0,
+        "5 o più appuntamenti": 0
+    };
 
     clientCounts.forEach(count => {
-        const label = count === 1
-            ? "1 appuntamento"
-            : count === 2
-                ? "2 appuntamenti"
-                : "3 o più appuntamenti";
-
-        frequency.set(
-            label,
-            (frequency.get(label) || 0) + 1
-        );
+        if (count === 1) {
+            frequency["1 appuntamento"]++;
+        } else if (count === 2) {
+            frequency["2 appuntamenti"]++;
+        } else if (count <= 4) {
+            frequency["3-4 appuntamenti"]++;
+        } else {
+            frequency["5 o più appuntamenti"]++;
+        }
     });
 
-    const order = [
-        "1 appuntamento",
-        "2 appuntamenti",
-        "3 o più appuntamenti"
-    ];
+    const frequencyRows = Object.entries(frequency)
+        .map(([label, count]) => ({
+            label,
+            count
+        }))
+        .filter(item => item.count > 0);
 
     renderRanking(
         clientFrequencyChart,
-        order
-            .filter(label => frequency.has(label))
-            .map(label => ({
-                label,
-                count: frequency.get(label)
-            })),
+        frequencyRows,
         "Non ci sono frequenze da analizzare."
     );
 }
+
 
 
 // --------------------------------------------
@@ -1149,7 +1167,7 @@ function renderServiceStatistics(appointments) {
         }))
         .sort((a, b) => b.count - a.count);
 
-    renderRanking(
+    renderPieChart(
         serviceValueChart,
         serviceValues,
         "Non sono disponibili prezzi per i servizi selezionati.",
