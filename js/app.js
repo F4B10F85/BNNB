@@ -99,7 +99,7 @@ window.addEventListener("bn:permissions-loaded", async () => {
         }
 
         // Aggiorna gli operatori e i relativi ruoli.
-        settingsModule.setDatabaseData(
+        await settingsModule.setDatabaseData(
             result.operators,
             result.roles || []
         );

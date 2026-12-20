@@ -52,8 +52,8 @@ export async function loadCalendarData() {
             .order("appointment_date")
             .order("start_time"),
 
-        supabase.from("roles")
-            .select("id, name, code")
+        supabase.from("operator_roles")
+            .select("id, name, code, is_active")
             .order("name")
     ]);
 
@@ -180,7 +180,7 @@ export async function loadCalendarData() {
     return {
         success: true,
         operators,
-        roles: rolesResult.data || []
+        roles
     };
 }
 

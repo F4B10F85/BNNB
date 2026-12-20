@@ -1,0 +1,448 @@
+
+import { supabase } from "./supabase.js";
+
+// ============================================
+// CATEGORIE MAGAZZINO
+// ============================================
+
+export async function loadInventoryCategories() {
+    const { data, error } = await supabase
+        .from("inventory_categories")
+        .select("*")
+        .order("name");
+
+    if (error) {
+        console.error("Errore caricamento categorie:", error);
+        return { success: false, error };
+    }
+
+    return {
+        success: true,
+        data: data.map(item => ({
+            id: item.id,
+            name: item.name,
+            active: item.is_active
+        }))
+    };
+}
+
+export async function createInventoryCategory(name) {
+    const { data, error } = await supabase
+        .from("inventory_categories")
+        .insert({ name })
+        .select()
+        .single();
+
+    if (error) {
+        console.error("Errore creazione categoria:", error);
+        return { success: false, error };
+    }
+
+    return {
+        success: true,
+        data: {
+            id: data.id,
+            name: data.name,
+            active: data.is_active
+        }
+    };
+}
+
+export async function updateInventoryCategory(id, name) {
+    const { data, error } = await supabase
+        .from("inventory_categories")
+        .update({ name })
+        .eq("id", id)
+        .select()
+        .single();
+
+    if (error) {
+        console.error("Errore modifica categoria:", error);
+        return { success: false, error };
+    }
+
+    return { success: true, data };
+}
+
+export async function updateInventoryCategoryStatus(id, active) {
+    const { error } = await supabase
+        .from("inventory_categories")
+        .update({ is_active: active })
+        .eq("id", id);
+
+    if (error) {
+        console.error("Errore stato categoria:", error);
+        return { success: false, error };
+    }
+
+    return { success: true };
+}
+
+// ============================================
+// UNITÀ DI MISURA
+// ============================================
+
+export async function loadInventoryUnits() {
+    const { data, error } = await supabase
+        .from("inventory_units")
+        .select("*")
+        .order("name");
+
+    if (error) {
+        console.error("Errore caricamento unità:", error);
+        return { success: false, error };
+    }
+
+    return {
+        success: true,
+        data: data.map(item => ({
+            id: item.id,
+            name: item.name,
+            active: item.is_active
+        }))
+    };
+}
+
+export async function createInventoryUnit(name) {
+    const { data, error } = await supabase
+        .from("inventory_units")
+        .insert({ name })
+        .select()
+        .single();
+
+    if (error) {
+        console.error("Errore creazione unità:", error);
+        return { success: false, error };
+    }
+
+    return {
+        success: true,
+        data: {
+            id: data.id,
+            name: data.name,
+            active: data.is_active
+        }
+    };
+}
+
+export async function updateInventoryUnit(id, name) {
+    const { data, error } = await supabase
+        .from("inventory_units")
+        .update({ name })
+        .eq("id", id)
+        .select()
+        .single();
+
+    if (error) {
+        console.error("Errore modifica unità:", error);
+        return { success: false, error };
+    }
+
+    return { success: true, data };
+}
+
+export async function updateInventoryUnitStatus(id, active) {
+    const { error } = await supabase
+        .from("inventory_units")
+        .update({ is_active: active })
+        .eq("id", id);
+
+    if (error) {
+        console.error("Errore stato unità:", error);
+        return { success: false, error };
+    }
+
+    return { success: true };
+}
+
+// ======================================================
+// RUOLI OPERATRICI
+// ======================================================
+
+// Crea un nuovo ruolo
+export async function createOperatorRole(name) {
+
+    // Genera un codice univoco a partire dal nome
+    const slug = name
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || "ruolo";
+
+    const code = `${slug}-${crypto.randomUUID().slice(0, 8)}`;
+
+    const { data, error } = await supabase
+        .from("operator_roles")
+        .insert({
+            name,
+            code,
+            is_active: true
+        })
+        .select()
+        .single();
+
+    if (error) {
+        console.error("Errore durante la creazione del ruolo:", error);
+        return { success: false, error };
+    }
+
+    return {
+        success: true,
+        data: {
+            id: data.id,
+            name: data.name,
+            code: data.code,
+            active: data.is_active
+        }
+    };
+}
+
+
+// Modifica il nome di un ruolo
+export async function updateOperatorRole(id, name) {
+
+    const { data, error } = await supabase
+        .from("operator_roles")
+        .update({ name })
+        .eq("id", id)
+        .select()
+        .single();
+
+    if (error) {
+        console.error("Errore durante la modifica del ruolo:", error);
+        return { success: false, error };
+    }
+
+    return {
+        success: true,
+        data: {
+            id: data.id,
+            name: data.name,
+            code: data.code,
+            active: data.is_active
+        }
+    };
+}
+
+
+// Attiva o disattiva un ruolo
+export async function updateOperatorRoleStatus(id, active) {
+
+    const { error } = await supabase
+        .from("operator_roles")
+        .update({ is_active: active })
+        .eq("id", id);
+
+    if (error) {
+        console.error("Errore durante la modifica dello stato del ruolo:", error);
+        return { success: false, error };
+    }
+
+    return { success: true };
+}
+
+// Elimina definitivamente un ruolo operativo
+export async function deleteOperatorRole(id) {
+
+    // Prima verifica che il ruolo non sia assegnato
+    // a nessuna operatrice.
+    const { data: assignedOperators, error: checkError } = await supabase
+        .from("operators")
+        .select("id")
+        .eq("role_id", id)
+        .limit(1);
+
+    if (checkError) {
+        console.error("Errore verifica operatrici associate:", checkError);
+        return {
+            success: false,
+            message: "Impossibile verificare se il ruolo è utilizzato."
+        };
+    }
+
+    if (assignedOperators.length > 0) {
+        return {
+            success: false,
+            message: "Non puoi eliminare questo ruolo perché è assegnato a una o più operatrici. Puoi disattivarlo."
+        };
+    }
+
+    // Se non ci sono operatrici associate, elimina il ruolo.
+    const { error } = await supabase
+        .from("operator_roles")
+        .delete()
+        .eq("id", id);
+
+    if (error) {
+        console.error("Errore durante l'eliminazione del ruolo:", error);
+
+        return {
+            success: false,
+            message: "Impossibile eliminare il ruolo dal database."
+        };
+    }
+
+    return { success: true };
+}
+
+// ============================================
+// OPERATRICI
+// ============================================
+
+// Crea una nuova operatrice
+export async function createOperator(data) {
+
+    const { data: operator, error } = await supabase
+        .from("operators")
+        .insert({
+            name: `${data.firstName} ${data.lastName}`,
+            first_name: data.firstName,
+            last_name: data.lastName,
+            role_id: data.roleId,
+            color: data.color,
+            is_active: true
+        })
+        .select()
+        .single();
+
+    if (error) {
+        console.error("Errore creazione operatrice:", error);
+        return { success: false, error };
+    }
+
+    return {
+        success: true,
+        data: {
+            id: operator.id,
+            firstName: operator.first_name,
+            lastName: operator.last_name,
+            roleId: operator.role_id,
+            color: operator.color,
+            active: operator.is_active
+        }
+    };
+}
+
+
+// Modifica un'operatrice
+export async function updateOperator(id, data) {
+
+    const { data: operator, error } = await supabase
+        .from("operators")
+        .update({
+            name: `${data.firstName} ${data.lastName}`,
+            first_name: data.firstName,
+            last_name: data.lastName,
+            role_id: data.roleId,
+            color: data.color
+        })
+        .eq("id", id)
+        .select()
+        .single();
+
+    if (error) {
+        console.error("Errore modifica operatrice:", error);
+        return { success: false, error };
+    }
+
+    return {
+        success: true,
+        data: {
+            id: operator.id,
+            firstName: operator.first_name,
+            lastName: operator.last_name,
+            roleId: operator.role_id,
+            color: operator.color,
+            active: operator.is_active
+        }
+    };
+}
+
+
+// Attiva o disattiva un'operatrice
+export async function updateOperatorStatus(id, active) {
+
+    const { error } = await supabase
+        .from("operators")
+        .update({ is_active: active })
+        .eq("id", id);
+
+    if (error) {
+        console.error("Errore modifica stato operatrice:", error);
+        return { success: false, error };
+    }
+
+    return { success: true };
+}
+
+// ============================================
+// ELIMINAZIONE OPERATRICI
+// ============================================
+
+export async function deleteOperator(id) {
+
+    // 1. Recupera i dati dell'operatrice
+    const { data: operator, error: operatorError } = await supabase
+        .from("operators")
+        .select("id, profile_id")
+        .eq("id", id)
+        .single();
+
+    if (operatorError) {
+        console.error("Errore recupero operatrice:", operatorError);
+
+        return {
+            success: false,
+            message: "Impossibile recuperare i dati dell'operatrice."
+        };
+    }
+
+    // 2. Verifica eventuali appuntamenti associati
+    const { data: appointments, error: appointmentsError } = await supabase
+        .from("appointments")
+        .select("id")
+        .eq("operator_id", id)
+        .limit(1);
+
+    if (appointmentsError) {
+        console.error("Errore verifica appuntamenti:", appointmentsError);
+
+        return {
+            success: false,
+            message: "Impossibile verificare gli appuntamenti associati."
+        };
+    }
+
+    if (appointments.length > 0) {
+        return {
+            success: false,
+            message: "Questa operatrice ha già appuntamenti associati. Non può essere eliminata: puoi disattivarla."
+        };
+    }
+
+    // 3. Verifica eventuale account gestionale collegato
+    if (operator.profile_id) {
+        return {
+            success: false,
+            message: "Questa operatrice è collegata a un account gestionale. Prima di eliminarla è necessario gestire il collegamento dell'account."
+        };
+    }
+
+    // 4. Eliminazione definitiva
+    const { error } = await supabase
+        .from("operators")
+        .delete()
+        .eq("id", id);
+
+    if (error) {
+        console.error("Errore eliminazione operatrice:", error);
+
+        return {
+            success: false,
+            message: "Impossibile eliminare l'operatrice dal database."
+        };
+    }
+
+    return { success: true };
+}

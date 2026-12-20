@@ -13,6 +13,25 @@
    In una fase successiva saranno salvati su Supabase.
 ============================================ */
 
+import {
+    loadInventoryCategories,
+    createInventoryCategory,
+    updateInventoryCategory,
+    updateInventoryCategoryStatus,
+    loadInventoryUnits,
+    createInventoryUnit,
+    updateInventoryUnit,
+    updateInventoryUnitStatus,
+    createOperatorRole,
+    updateOperatorRole,
+    updateOperatorRoleStatus,
+    deleteOperatorRole,
+    createOperator,
+    updateOperator,
+    updateOperatorStatus,
+    deleteOperator
+} from "../../services/settings-data.js";
+
 const DEFAULT_CATEGORIES = [
     "Prodotti per unghie",
     "Materiali monouso",
@@ -272,6 +291,14 @@ export function initializeSettings() {
                             ${role.active ? "Disattiva" : "Riattiva"}
                         </button>
 
+                        <button type="button"
+                            class="settings-text-button"
+                            data-settings-action="delete"
+                            data-type="role"
+                            data-id="${role.id}">
+                            Elimina
+                        </button>
+
                     </div>
 
                 </article>
@@ -339,6 +366,14 @@ export function initializeSettings() {
                             data-type="operator"
                             data-id="${operator.id}">
                             ${operator.active ? "Disattiva" : "Riattiva"}
+                        </button>
+
+                        <button type="button"
+                            class="settings-text-button"
+                            data-settings-action="delete"
+                            data-type="operator"
+                            data-id="${operator.id}">
+                            Elimina
                         </button>
 
                     </div>
@@ -545,26 +580,49 @@ function renderOperatorFields(operator = null) {
     // SALVATAGGIO
     // ----------------------------------------
 
-    function saveSimpleOption(type) {
+        
+    async function saveSimpleOption(type) {
 
         const name = $("settings-option-name").value.trim();
 
-        if (!name) return;
+        if (!name) return false;
 
         const collection = getCollection(type);
 
         if (isDuplicateName(collection, name, editing.id)) {
             alert(`Esiste già ${getLabel(type)} con questo nome.`);
-            return;
+            return false;
         }
+
+        let result;
+
+        // ------------------------------------
+        // MODIFICA VOCE ESISTENTE
+        // ------------------------------------
 
         if (editing.id) {
 
             const item = collection.find(entry => entry.id === editing.id);
 
-            if (!item) return;
+            if (!item) return false;
 
             const oldName = item.name;
+
+            if (type === "category") {
+                result = await updateInventoryCategory(item.id, name);
+
+            } else if (type === "unit") {
+                result = await updateInventoryUnit(item.id, name);
+
+            } else if (type === "role") {
+                result = await updateOperatorRole(item.id, name);
+
+            }
+
+            if (!result.success) {
+                alert("Impossibile modificare la voce nel database.");
+                return false;
+            }
 
             item.name = name;
 
@@ -578,24 +636,41 @@ function renderOperatorFields(operator = null) {
 
         } else {
 
-            const item = {
-                id: `${type}-${crypto.randomUUID()}`,
-                name,
-                active: true
-            };
+            // --------------------------------
+            // CREAZIONE NUOVA VOCE
+            // --------------------------------
 
-            collection.push(item);
+            if (type === "category") {
+                result = await createInventoryCategory(name);
+
+            } else if (type === "unit") {
+                result = await createInventoryUnit(name);
+
+            } else if (type === "role") {
+                result = await createOperatorRole(name);
+            }
+
+            if (!result.success) {
+                alert("Impossibile creare la voce nel database.");
+                return false;
+            }
+
+            collection.push(result.data);
 
             notifyChange({
                 type,
                 action: "create",
-                id: item.id,
+                id: result.data.id,
                 newName: name
             });
         }
+
+        return true;
     }
 
-    function saveOperator() {
+
+
+    async function saveOperator() {
 
         const firstName = $("settings-operator-first-name").value.trim();
         const lastName = $("settings-operator-last-name").value.trim();
@@ -615,8 +690,8 @@ function renderOperatorFields(operator = null) {
             ? operators.find(item => item.id === editing.id)
             : null;
 
-        // Un ruolo disattivato può essere mantenuto durante la modifica
-        // dell'operatrice che lo utilizzava già.
+        // Mantiene consentita la modifica se l'operatrice
+        // utilizza già un ruolo successivamente disattivato.
         const currentInactiveRole = existingOperator &&
             existingOperator.roleId === roleId
             ? roles.find(item => item.id === roleId)
@@ -634,9 +709,35 @@ function renderOperatorFields(operator = null) {
             color
         };
 
+        let result;
+
+        // MODIFICA OPERATRICE
         if (existingOperator) {
 
-            Object.assign(existingOperator, operatorData);
+            result = await updateOperator(
+                existingOperator.id,
+                operatorData
+            );
+
+        } else {
+
+            // CREAZIONE OPERATRICE
+            result = await createOperator(operatorData);
+        }
+
+        if (!result.success) {
+            console.error("Errore salvataggio operatrice:", result.error);
+
+            alert(
+                "Impossibile salvare l'operatrice nel database. Controlla la console per i dettagli."
+            );
+
+            return false;
+        }
+
+        if (existingOperator) {
+
+            Object.assign(existingOperator, result.data);
 
             notifyChange({
                 type: "operator",
@@ -646,25 +747,20 @@ function renderOperatorFields(operator = null) {
 
         } else {
 
-            const newOperator = {
-                id: `operator-${crypto.randomUUID()}`,
-                ...operatorData,
-                active: true
-            };
-
-            operators.push(newOperator);
+            operators.push(result.data);
 
             notifyChange({
                 type: "operator",
                 action: "create",
-                id: newOperator.id
+                id: result.data.id
             });
         }
 
         return true;
     }
+  
 
-    form.addEventListener("submit", event => {
+    form.addEventListener("submit", async event => {
 
         event.preventDefault();
 
@@ -672,11 +768,15 @@ function renderOperatorFields(operator = null) {
 
         if (editing.type === "operator") {
 
-            if (!saveOperator()) return;
+            const saved = await saveOperator();
+
+            if (!saved) return;
 
         } else {
 
-            saveSimpleOption(editing.type);
+            const saved = await saveSimpleOption(editing.type);
+
+            if (!saved) return;
         }
 
         closeModal();
@@ -684,16 +784,149 @@ function renderOperatorFields(operator = null) {
     });
 
     // ----------------------------------------
-    // ATTIVAZIONE / DISATTIVAZIONE
+    // ELIMINAZIONE RUOLI OPERATIVI
     // ----------------------------------------
 
-    function toggleOption(type, id) {
+    async function deleteOption(type, id) {
+
+        if (type !== "role") return;
+
+        const role = roles.find(item => item.id === id);
+
+        if (!role) return;
+
+        // Protezione: un ruolo assegnato non può essere eliminato.
+        const assignedOperators = operators.filter(operator =>
+            operator.roleId === id
+        );
+
+        if (assignedOperators.length > 0) {
+            alert(
+                `Non puoi eliminare "${role.name}" perché è assegnato a ${assignedOperators.length} operatrici. Puoi disattivarlo.`
+            );
+            return;
+        }
+
+        const confirmed = confirm(
+            `Vuoi eliminare definitivamente il ruolo "${role.name}"? Questa operazione non può essere annullata.`
+        );
+
+        if (!confirmed) return;
+
+        const result = await deleteOperatorRole(id);
+
+        if (!result.success) {
+            alert(result.message || "Impossibile eliminare il ruolo.");
+            return;
+        }
+
+        const index = roles.findIndex(item => item.id === id);
+
+        if (index !== -1) {
+            roles.splice(index, 1);
+        }
+
+        notifyChange({
+            type: "role",
+            action: "delete",
+            id
+        });
+
+        render();
+    }
+
+    // ----------------------------------------
+    // ELIMINAZIONE OPERATRICI
+    // ----------------------------------------
+
+    async function deleteOperatorOption(id) {
+
+        const operator = operators.find(item => item.id === id);
+
+        if (!operator) return;
+
+        const fullName = getOperatorNameFromData(operator);
+
+        const confirmed = confirm(
+            `Vuoi eliminare definitivamente ${fullName}? Se ha appuntamenti o un account gestionale collegato, l'eliminazione non sarà consentita.`
+        );
+
+        if (!confirmed) return;
+
+        const result = await deleteOperator(id);
+
+        if (!result.success) {
+            alert(result.message || "Impossibile eliminare l'operatrice.");
+            return;
+        }
+
+        const index = operators.findIndex(item => item.id === id);
+
+        if (index !== -1) {
+            operators.splice(index, 1);
+        }
+
+        notifyChange({
+            type: "operator",
+            action: "delete",
+            id
+        });
+
+        render();
+    }
+
+    // ----------------------------------------
+    // ATTIVAZIONE / DISATTIVAZIONE
+    // ----------------------------------------
+    
+    
+    async function toggleOption(type, id) {
 
         const item = getCollection(type).find(entry => entry.id === id);
 
         if (!item) return;
 
-        item.active = !item.active;
+        const newStatus = !item.active;
+
+        let result;
+
+        // ------------------------------------
+        // AGGIORNAMENTO SU SUPABASE
+        // ------------------------------------
+
+        if (type === "category") {
+            result = await updateInventoryCategoryStatus(id, newStatus);
+
+        } else if (type === "unit") {
+            result = await updateInventoryUnitStatus(id, newStatus);
+
+        } else if (type === "role") {
+            result = await updateOperatorRoleStatus(id, newStatus);
+
+        } else if (type === "operator") {
+            result = await updateOperatorStatus(id, newStatus);
+        }
+
+        // ------------------------------------
+        // CONTROLLO ERRORI
+        // ------------------------------------
+
+        if (
+            (type === "category" ||
+            type === "unit" ||
+            type === "role" ||
+            type === "operator") &&
+            !result.success
+        ) {
+            alert("Impossibile aggiornare lo stato nel database.");
+            return;
+        }
+
+        // ------------------------------------
+        // AGGIORNAMENTO STATO LOCALE
+        // ------------------------------------
+
+        item.active = newStatus;
 
         notifyChange({
             type,
@@ -704,6 +937,7 @@ function renderOperatorFields(operator = null) {
 
         render();
     }
+
 
     // ----------------------------------------
     // EVENTI DELLE LISTE
@@ -739,6 +973,20 @@ function renderOperatorFields(operator = null) {
 
             if (action === "toggle") {
                 toggleOption(type, id);
+                return;
+            }
+
+            if (action === "delete") {
+
+                if (type === "role") {
+                    deleteOption(type, id);
+                    return;
+                }
+
+                if (type === "operator") {
+                    deleteOperatorOption(id);
+                    return;
+                }
             }
         });
     });
@@ -769,7 +1017,41 @@ function renderOperatorFields(operator = null) {
         // CARICAMENTO DATI DA SUPABASE
         // ------------------------------------
 
-        setDatabaseData(databaseOperators, databaseRoles) {
+        
+        async setDatabaseData(databaseOperators, databaseRoles) {
+
+            // ------------------------------------
+            // CARICAMENTO CATEGORIE E UNITÀ
+            // ------------------------------------
+
+            const [categoriesResult, unitsResult] = await Promise.all([
+                loadInventoryCategories(),
+                loadInventoryUnits()
+            ]);
+
+            if (!categoriesResult.success) {
+                throw new Error("Impossibile caricare le categorie magazzino.");
+            }
+
+            if (!unitsResult.success) {
+                throw new Error("Impossibile caricare le unità di misura.");
+            }
+
+            categories.splice(
+                0,
+                categories.length,
+                ...categoriesResult.data
+            );
+
+            units.splice(
+                0,
+                units.length,
+                ...unitsResult.data
+            );
+
+            // ------------------------------------
+            // CARICAMENTO OPERATORI
+            // ------------------------------------
 
             operators.splice(
                 0,
@@ -783,6 +1065,10 @@ function renderOperatorFields(operator = null) {
                     active: operator.active
                 }))
             );
+
+            // ------------------------------------
+            // CARICAMENTO RUOLI
+            // ------------------------------------
 
             roles.splice(
                 0,
@@ -802,6 +1088,7 @@ function renderOperatorFields(operator = null) {
                 action: "loaded"
             });
         },
+
 
         // ------------------------------------
         // CATEGORIE E UNITÀ
