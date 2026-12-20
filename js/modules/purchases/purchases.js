@@ -7,6 +7,20 @@
 
 import { hasPermission, arePermissionsLoaded } from "../../core/permissions.js";
 
+import {
+    loadSuppliers,
+    createSupplier,
+    updateSupplier,
+    setSupplierStatus,
+    loadPurchases,
+    createPurchaseOrder,
+    createDirectPurchase,
+    updatePurchaseOrder,
+    receivePurchase,
+    setPurchaseOrderStatus,
+    deletePurchase
+} from "../../services/purchases-data.js";
+
 export function initializePurchases({ inventoryApi } = {}) {
     const suppliers = [];
     const orders = [];
@@ -128,6 +142,88 @@ export function initializePurchases({ inventoryApi } = {}) {
     function getSupplierName(id) {
         return suppliers.find(s => s.id === id)?.name || "Acquisto senza fornitore";
     }
+
+    // --------------------------------------------
+// DATI SUPABASE
+// --------------------------------------------
+
+function mapSupplier(row) {
+    return {
+        id: row.id,
+        name: row.name,
+        vat: row.vat || "",
+        phone: row.phone || "",
+        email: row.email || "",
+        address: row.address || "",
+        notes: row.notes || "",
+        active: row.active
+    };
+}
+
+
+function mapPurchase(row) {
+    return {
+        id: row.id,
+        number: row.order_number,
+        kind: row.purchase_type,
+        supplierId: row.supplier_id,
+        date: row.purchase_date,
+        notes: row.notes || "",
+        status: row.status,
+
+        // Righe degli articoli dell'ordine.
+        lines: (row.lines || []).map(line => ({
+            id: line.id,
+            purchaseLineId: line.id,
+            itemId: line.item_id,
+            itemName: line.item_name,
+            unit: line.unit,
+            quantity: Number(line.quantity),
+            unitPrice: Number(line.unit_price),
+            receivedQuantity: Number(line.received_quantity || 0)
+        })),
+
+        // Ricezioni della merce.
+        receipts: (row.receipts || []).map(receipt => ({
+            id: receipt.id,
+            date: receipt.receipt_date,
+            note: receipt.note || "",
+            lines: receipt.lines || []
+        }))
+    };
+}
+
+
+async function loadData() {
+    try {
+        const [supplierRows, purchaseRows] = await Promise.all([
+            loadSuppliers(),
+            loadPurchases()
+        ]);
+
+        suppliers.splice(
+            0,
+            suppliers.length,
+            ...supplierRows.map(mapSupplier)
+        );
+
+        orders.splice(
+            0,
+            orders.length,
+            ...purchaseRows.map(mapPurchase)
+        );
+
+        renderView();
+
+    } catch (error) {
+        console.error("Errore caricamento acquisti:", error);
+
+        alert(
+            "Non è stato possibile caricare i dati degli acquisti. " +
+            "Controlla la connessione e riprova."
+        );
+    }
+}
 
     function statusText(order) {
         return ({
@@ -442,7 +538,7 @@ export function initializePurchases({ inventoryApi } = {}) {
                     max="${Number((line.quantity - line.receivedQuantity).toFixed(3))}"
                     step="0.001"
                     value="0"
-                    data-receive-line="${line.itemId}"
+                    data-receive-line="${line.purchaseLineId || line.id}"
                     aria-label="Quantità ricevuta ${escapeHtml(line.itemName)}">
             </label>
         `).join("");
@@ -518,7 +614,7 @@ export function initializePurchases({ inventoryApi } = {}) {
     // ELIMINAZIONE ACQUISTO
     // --------------------------------------------
 
-    function deleteOrder(order) {
+    async function deleteOrder(order) {
         if (!canDeletePurchase()) {
             showPermissionError();
             return;
@@ -530,34 +626,30 @@ export function initializePurchases({ inventoryApi } = {}) {
 
         if (!confirmed) return;
 
-        if (typeof inventoryApi?.deletePurchaseMovements !== "function") {
-            alert("Impossibile eliminare l'acquisto: funzione Magazzino non disponibile.");
-            return;
+        try {
+            const result = await deletePurchase(order.id);
+
+            if (!result?.success) {
+                alert(result?.message || "Non è possibile eliminare questo acquisto.");
+                return;
+            }
+
+            await inventoryApi.loadData();
+            await loadData();
+
+            closeModal(detailModal);
+
+        } catch (error) {
+            console.error("Errore eliminazione acquisto:", error);
+            alert("Non è stato possibile eliminare l'acquisto: " + error.message);
         }
-
-        const result = inventoryApi.deletePurchaseMovements(order.id);
-
-        if (!result?.ok) {
-            alert(result?.message || "Non è possibile eliminare questo acquisto.");
-            return;
-        }
-
-        const index = orders.findIndex(entry => entry.id === order.id);
-
-        if (index !== -1) {
-            orders.splice(index, 1);
-        }
-
-        closeModal(detailModal);
-
-        render();
     }
 
     // --------------------------------------------
     // SALVATAGGIO FORNITORE
     // --------------------------------------------
 
-    $("purchase-supplier-form").addEventListener("submit", event => {
+    $("purchase-supplier-form").addEventListener("submit", async event => {
         event.preventDefault();
 
         if (editingSupplierId && !canEditPurchases()) {
@@ -582,36 +674,38 @@ export function initializePurchases({ inventoryApi } = {}) {
 
         if (!data.name) return;
 
-        if (editingSupplierId) {
-            const supplier = suppliers.find(s => s.id === editingSupplierId);
+        try {
+            if (editingSupplierId) {
+                await updateSupplier(editingSupplierId, data);
+            } else {
+                await createSupplier(data);
+            }
 
-            if (!supplier) return;
+            editingSupplierId = null;
 
-            Object.assign(supplier, data);
-        } else {
-            suppliers.push({
-                id: crypto.randomUUID(),
-                ...data
-            });
+            closeModal(supplierModal);
+
+            await loadData();
+
+        } catch (error) {
+            console.error("Errore salvataggio fornitore:", error);
+            alert("Non è stato possibile salvare il fornitore: " + error.message);
         }
-
-        editingSupplierId = null;
-
-        closeModal(supplierModal);
-        render();
     });
 
     // --------------------------------------------
     // SALVATAGGIO ORDINE / ACQUISTO DIRETTO
     // --------------------------------------------
 
-    $("purchase-order-form").addEventListener("submit", event => {
+    
+    $("purchase-order-form").addEventListener("submit", async event => {
         event.preventDefault();
 
         const existingOrder = editingOrderId
             ? orders.find(o => o.id === editingOrderId)
             : null;
 
+        // Verifica dei permessi.
         if (existingOrder && !canEditPurchases()) {
             showPermissionError();
             return;
@@ -627,6 +721,7 @@ export function initializePurchases({ inventoryApi } = {}) {
             return;
         }
 
+        // Legge le righe inserite nel modulo.
         const lines = readOrderLines();
 
         if (
@@ -642,9 +737,21 @@ export function initializePurchases({ inventoryApi } = {}) {
             return;
         }
 
-        if (!$("purchase-order-date").value) return;
+        const supplierId = $("purchase-order-supplier").value || null;
+        const date = $("purchase-order-date").value;
+        const notes = $("purchase-order-notes").value.trim();
 
-        // Verifica preventiva di tutti gli articoli prima di qualsiasi carico.
+        if (!date) {
+            alert("Inserisci la data dell'acquisto.");
+            return;
+        }
+
+        if (!supplierId) {
+            alert("Seleziona un fornitore.");
+            return;
+        }
+
+        // Verifica che tutti gli articoli siano ancora attivi.
         const activeItems = getActiveItems();
 
         if (lines.some(line =>
@@ -654,150 +761,150 @@ export function initializePurchases({ inventoryApi } = {}) {
             return;
         }
 
-        const order = existingOrder || {
-            id: crypto.randomUUID(),
-            number: `ACQ-${String(nextOrderNumber).padStart(5, "0")}`,
-            kind: orderMode,
-            supplierId: null,
-            date: "",
-            notes: "",
-            lines: [],
-            status: orderMode === "direct" ? "received" : "draft",
-            receipts: []
-        };
+        try {
+            // MODIFICA DI UN ORDINE ESISTENTE.
+            if (existingOrder) {
 
-        order.supplierId = $("purchase-order-supplier").value || null;
-        order.date = $("purchase-order-date").value;
-        order.notes = $("purchase-order-notes").value.trim();
-        order.lines = lines;
+                await updatePurchaseOrder({
+                    id: existingOrder.id,
+                    supplierId,
+                    date,
+                    notes,
+                    lines
+                });
 
-        if (orderMode === "direct") {
-            // L'acquisto diretto carica subito la merce.
-            for (const line of lines) {
-                const ok = inventoryApi?.receivePurchaseItem?.(
-                    line.itemId,
-                    line.quantity,
-                    `Acquisto diretto ${order.number}`,
-                    order.id
-                );
-
-                if (!ok) {
-                    alert(`Non è stato possibile caricare ${line.itemName} nel Magazzino. Verifica lo stato degli articoli e riprova.`);
-                    return;
-                }
-
-                line.receivedQuantity = line.quantity;
             }
 
-            order.receipts.push({
-                date: order.date,
-                note: "Acquisto diretto"
-            });
+            // NUOVO ACQUISTO DIRETTO.
+            else if (orderMode === "direct") {
+
+                await createDirectPurchase({
+                    supplierId,
+                    date,
+                    notes,
+                    lines
+                });
+
+                // Ricarica il Magazzino dopo il carico della merce.
+                await inventoryApi.loadData();
+
+            }
+
+            // NUOVO ORDINE DI ACQUISTO.
+            else {
+
+                await createPurchaseOrder({
+                    supplierId,
+                    date,
+                    notes,
+                    status: "draft",
+                    lines
+                });
+
+            }
+
+            // Ricarica i dati da Supabase.
+            editingOrderId = null;
+
+            closeModal(orderModal);
+
+            await loadData();
+
+        } catch (error) {
+            console.error("Errore salvataggio acquisto:", error);
+
+            alert(
+                "Non è stato possibile salvare l'acquisto:\n" +
+                error.message
+            );
         }
-
-        if (!existingOrder) {
-            orders.push(order);
-            nextOrderNumber++;
-        }
-
-        editingOrderId = null;
-
-        closeModal(orderModal);
-        render();
     });
+
 
     // --------------------------------------------
     // REGISTRAZIONE RICEZIONE
     // --------------------------------------------
 
-    $("purchase-receive-form").addEventListener("submit", event => {
-        event.preventDefault();
+    
+$("purchase-receive-form").addEventListener("submit", async event => {
+    event.preventDefault();
 
-        if (!canReceivePurchase()) {
-            showPermissionError();
-            return;
-        }
+    if (!canReceivePurchase()) {
+        showPermissionError();
+        return;
+    }
 
-        const order = orders.find(o => o.id === receivingOrderId);
+    const order = orders.find(o => o.id === receivingOrderId);
 
-        if (!order) return;
+    if (!order) return;
 
-        const inputs = [
-            ...document.querySelectorAll("[data-receive-line]")
-        ];
+    const inputs = [
+        ...document.querySelectorAll("[data-receive-line]")
+    ];
 
-        const updates = inputs
-            .map(input => ({
-                itemId: input.dataset.receiveLine,
-                quantity: Number(input.value)
-            }))
-            .filter(x => x.quantity > 0);
+    // Recupera l'ID della singola riga dell'ordine.
+    const updates = inputs
+        .map(input => ({
+            purchaseLineId: input.dataset.receiveLine,
+            quantity: Number(input.value)
+        }))
+        .filter(x => x.quantity > 0);
 
-        // Prima vengono verificate tutte le quantità.
-        for (const update of updates) {
-            const line = order.lines.find(
-                l => l.itemId === update.itemId
-            );
-
-            if (
-                !line ||
-                !Number.isFinite(update.quantity) ||
-                update.quantity > line.quantity - line.receivedQuantity
-            ) {
-                alert("Una quantità supera quella ancora da ricevere.");
-                return;
-            }
-
-            if (!getActiveItems().some(item => item.id === update.itemId)) {
-                alert(`L'articolo ${line.itemName} non è più attivo in Magazzino.`);
-                return;
-            }
-        }
-
-        if (!updates.length) {
-            alert("Inserisci almeno una quantità ricevuta.");
-            return;
-        }
-
-        const note = $("purchase-receive-note").value.trim();
-
-        // Tutte le verifiche sono state superate: si procede con i carichi.
-        for (const update of updates) {
-            const line = order.lines.find(
-                l => l.itemId === update.itemId
-            );
-
-            const ok = inventoryApi?.receivePurchaseItem?.(
-                line.itemId,
-                update.quantity,
-                `Ordine ${order.number}${note ? ` · ${note}` : ""}`,
-                order.id
-            );
-
-            if (!ok) {
-                alert(`Errore durante il carico di ${line.itemName}. Controlla il Magazzino prima di ripetere l'operazione.`);
-                return;
-            }
-
-            line.receivedQuantity = Number(
-                (line.receivedQuantity + update.quantity).toFixed(3)
-            );
-        }
-
-        const allReceived = order.lines.every(
-            line => line.receivedQuantity >= line.quantity
+    // Verifica tutte le quantità prima di procedere.
+    for (const update of updates) {
+        const line = order.lines.find(
+            l => String(l.purchaseLineId || l.id) === String(update.purchaseLineId)
         );
 
-        order.status = allReceived ? "received" : "partial";
+        if (
+            !line ||
+            !Number.isFinite(update.quantity) ||
+            update.quantity <= 0 ||
+            update.quantity > line.quantity - line.receivedQuantity
+        ) {
+            alert("Una quantità supera quella ancora da ricevere.");
+            return;
+        }
 
-        order.receipts.push({
+        if (!getActiveItems().some(item => item.id === line.itemId)) {
+            alert(`L'articolo ${line.itemName} non è più attivo in Magazzino.`);
+            return;
+        }
+    }
+
+    if (!updates.length) {
+        alert("Inserisci almeno una quantità ricevuta.");
+        return;
+    }
+
+    const note = $("purchase-receive-note").value.trim();
+
+    try {
+        // Registra la ricezione su Supabase.
+        await receivePurchase({
+            purchaseId: order.id,
             date: dateToday(),
-            note: note || "Ricezione merce"
+            note,
+            lines: updates
         });
 
+        // Aggiorna il Magazzino leggendo nuovamente i dati.
+        await inventoryApi.loadData();
+
+        // Aggiorna gli ordini e le quantità ricevute.
         closeModal(receiveModal);
-        render();
-    });
+        await loadData();
+
+    } catch (error) {
+        console.error("Errore registrazione ricezione:", error);
+
+        alert(
+            "Non è stato possibile registrare la ricezione:\n" +
+            error.message
+        );
+    }
+});
+
 
     // --------------------------------------------
     // EVENTI: PULSANTI PRINCIPALI
@@ -834,7 +941,7 @@ export function initializePurchases({ inventoryApi } = {}) {
     // EVENTI: FORNITORI
     // --------------------------------------------
 
-    $("purchase-suppliers-body").addEventListener("click", event => {
+    $("purchase-suppliers-body").addEventListener("click", async event => {
         const button = event.target.closest("button[data-supplier-action]");
 
         if (!button) return;
@@ -860,9 +967,15 @@ export function initializePurchases({ inventoryApi } = {}) {
                 return;
             }
 
-            supplier.active = !supplier.active;
+            try {
+                await setSupplierStatus(supplier.id, !supplier.active);
 
-            render();
+                await loadData();
+
+            } catch (error) {
+                console.error("Errore modifica stato fornitore:", error);
+                alert("Non è stato possibile modificare lo stato del fornitore: " + error.message);
+            }
         }
     });
 
@@ -870,7 +983,8 @@ export function initializePurchases({ inventoryApi } = {}) {
     // EVENTI: ORDINI
     // --------------------------------------------
 
-    $("purchase-orders-body").addEventListener("click", event => {
+    
+    $("purchase-orders-body").addEventListener("click", async event => {
         const button = event.target.closest("button[data-order-action]");
 
         if (!button) return;
@@ -884,7 +998,7 @@ export function initializePurchases({ inventoryApi } = {}) {
         const action = button.dataset.orderAction;
 
         if (action === "delete") {
-            deleteOrder(order);
+            await deleteOrder(order);
             return;
         }
 
@@ -903,14 +1017,22 @@ export function initializePurchases({ inventoryApi } = {}) {
             return;
         }
 
+        // Segna ordine come inviato.
         if (action === "send") {
             if (!canEditPurchases()) {
                 showPermissionError();
                 return;
             }
 
-            order.status = "sent";
-            render();
+            try {
+                await setPurchaseOrderStatus(order.id, "sent");
+                await loadData();
+
+            } catch (error) {
+                console.error("Errore invio ordine:", error);
+                alert("Non è stato possibile aggiornare lo stato dell'ordine: " + error.message);
+            }
+
             return;
         }
 
@@ -919,6 +1041,7 @@ export function initializePurchases({ inventoryApi } = {}) {
             return;
         }
 
+        // Annullamento ordine.
         if (action === "cancel") {
             if (!canEditPurchases()) {
                 showPermissionError();
@@ -926,11 +1049,20 @@ export function initializePurchases({ inventoryApi } = {}) {
             }
 
             if (confirm(`Annullare l'ordine ${order.number}?`)) {
-                order.status = "cancelled";
-                render();
+                try {
+                    await setPurchaseOrderStatus(order.id, "cancelled");
+                    await loadData();
+
+                } catch (error) {
+                    console.error("Errore annullamento ordine:", error);
+                    alert("Non è stato possibile annullare l'ordine: " + error.message);
+                }
             }
+
+            return;
         }
     });
+
 
     // --------------------------------------------
     // EVENTI: STORICO
@@ -1180,7 +1312,7 @@ export function initializePurchases({ inventoryApi } = {}) {
         });
     }
 
-    function render() {
+    function renderView() {
         if (!arePermissionsLoaded() || !canViewPurchases()) {
             clearView();
             return;
@@ -1189,6 +1321,16 @@ export function initializePurchases({ inventoryApi } = {}) {
         updateActionVisibility();
         renderSuppliers();
         renderOrders();
+    }
+
+    async function render() {
+        if (!arePermissionsLoaded() || !canViewPurchases()) {
+            clearView();
+            return;
+        }
+
+        await loadData();
+        renderView();
     }
 
     // --------------------------------------------
@@ -1201,5 +1343,5 @@ export function initializePurchases({ inventoryApi } = {}) {
 
     render();
 
-    return { render };
+    return { render, loadData };
 }
