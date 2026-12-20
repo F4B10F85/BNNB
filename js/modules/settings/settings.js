@@ -528,6 +528,7 @@ export function initializeSettings() {
             );
 
             renderBusinessSchedules();
+            
             return;
         }
 
@@ -542,6 +543,11 @@ export function initializeSettings() {
         });
 
         renderBusinessSchedules();
+        notifyChange({
+            type: "businessSchedule",
+            action: "update",
+            dayOfWeek
+        });
     }
 
     function initializeBusinessScheduleEvents() {
@@ -825,6 +831,12 @@ export function initializeSettings() {
         operatorSchedules[operatorId][index] = result.data;
 
         renderOperatorSchedules();
+        notifyChange({
+            type: "operatorSchedule",
+            action: "update",
+            operatorId,
+            dayOfWeek
+        });
     }
 
 
@@ -922,6 +934,12 @@ export function initializeSettings() {
         operatorSchedules[operatorId] = results.map(result => result.data);
 
         renderOperatorSchedules();
+
+        notifyChange({
+            type: "operatorSchedule",
+            action: "copyWeek",
+            operatorId
+        });
 
         alert("Orari copiati correttamente su tutta la settimana.");
     }
@@ -1825,6 +1843,28 @@ function renderOperatorFields(operator = null) {
             return roles.find(role => role.id === roleId)?.name
                 ?? "Ruolo non disponibile";
         },
+
+        // ------------------------------------
+        // ORARI E DISPONIBILITÀ
+        // ------------------------------------
+
+        getBusinessSchedule(dayOfWeek) {
+            const schedule = businessSchedules.find(
+                item => item.dayOfWeek === dayOfWeek
+            );
+
+            return schedule ? { ...schedule } : null;
+        },
+
+        getOperatorSchedule(operatorId, dayOfWeek) {
+            const schedule = getOperatorSchedule(
+                operatorId,
+                dayOfWeek
+            );
+
+            return schedule ? { ...schedule } : null;
+        },
+
 
         // ------------------------------------
         // OPERATRICI

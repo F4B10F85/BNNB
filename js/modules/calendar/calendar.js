@@ -324,6 +324,199 @@ function hasOperatorConflict(date, startMinutes, duration, operatorId, excludedI
     });
 }
 
+
+/* ============================================
+   CONTROLLO GIORNI E ORARI DI DISPONIBILITÀ
+============================================ */
+
+function timeToMinutes(value) {
+    if (!value) return null;
+
+    const [hours, minutes] = String(value).slice(0, 5).split(":").map(Number);
+
+    if (
+        !Number.isInteger(hours) ||
+        !Number.isInteger(minutes)
+    ) {
+        return null;
+    }
+
+    return hours * 60 + minutes;
+}
+
+function isInsideInterval(start, end, intervals) {
+    return intervals.some(interval =>
+        start >= interval.start && end <= interval.end
+    );
+}
+
+function isInsideEnvelope(start, end, intervals) {
+    if (intervals.length === 0) return false;
+
+    const firstStart = intervals[0].start;
+    const lastEnd = intervals[intervals.length - 1].end;
+
+    return start >= firstStart && end <= lastEnd;
+}
+
+function validateScheduleAvailability(date, startMinutes, duration, operatorId) {
+
+    const dayOfWeek = new Date(`${date}T12:00:00`).getDay();
+    const endMinutes = startMinutes + Number(duration);
+
+    const businessSchedule = settingsApi?.getBusinessSchedule(dayOfWeek);
+    const operatorSchedule = settingsApi?.getOperatorSchedule(
+        operatorId,
+        dayOfWeek
+    );
+
+    // CONTROLLO APERTURA CENTRO
+
+    if (!businessSchedule?.isOpen) {
+        return {
+            allowed: false,
+            message: "Il centro è chiuso nel giorno selezionato."
+        };
+    }
+
+    const businessIntervals = [];
+
+    const businessMorningStart = timeToMinutes(businessSchedule.openingTime);
+    const businessMorningEnd = timeToMinutes(businessSchedule.closingTime);
+
+    if (businessMorningStart === null || businessMorningEnd === null) {
+        return {
+            allowed: false,
+            message: "Gli orari di apertura del centro non sono configurati correttamente."
+        };
+    }
+
+    businessIntervals.push({
+        start: businessMorningStart,
+        end: businessMorningEnd
+    });
+
+    const businessAfternoonStart = timeToMinutes(
+        businessSchedule.afternoonOpeningTime
+    );
+
+    const businessAfternoonEnd = timeToMinutes(
+        businessSchedule.afternoonClosingTime
+    );
+
+    if (
+        businessAfternoonStart !== null &&
+        businessAfternoonEnd !== null
+    ) {
+        businessIntervals.push({
+            start: businessAfternoonStart,
+            end: businessAfternoonEnd
+        });
+    }
+
+    // CONTROLLO TURNO OPERATRICE
+
+    if (!operatorSchedule?.isWorking) {
+        return {
+            allowed: false,
+            message: "L'operatrice selezionata non lavora nel giorno scelto."
+        };
+    }
+
+    const operatorIntervals = [];
+
+    const operatorMorningStart = timeToMinutes(operatorSchedule.morningStart);
+    const operatorMorningEnd = timeToMinutes(operatorSchedule.morningEnd);
+
+    if (operatorMorningStart === null || operatorMorningEnd === null) {
+        return {
+            allowed: false,
+            message: "Gli orari dell'operatrice non sono configurati correttamente."
+        };
+    }
+
+    operatorIntervals.push({
+        start: operatorMorningStart,
+        end: operatorMorningEnd
+    });
+
+    const operatorAfternoonStart = timeToMinutes(
+        operatorSchedule.afternoonStart
+    );
+
+    const operatorAfternoonEnd = timeToMinutes(
+        operatorSchedule.afternoonEnd
+    );
+
+    if (
+        operatorAfternoonStart !== null &&
+        operatorAfternoonEnd !== null
+    ) {
+        operatorIntervals.push({
+            start: operatorAfternoonStart,
+            end: operatorAfternoonEnd
+        });
+    }
+
+    // VERIFICA ORARI E PAUSE
+
+    const insideBusiness = isInsideInterval(
+        startMinutes,
+        endMinutes,
+        businessIntervals
+    );
+
+    const insideOperator = isInsideInterval(
+        startMinutes,
+        endMinutes,
+        operatorIntervals
+    );
+
+    // Appuntamento regolarmente disponibile.
+    if (insideBusiness && insideOperator) {
+        return {
+            allowed: true,
+            requiresConfirmation: false
+        };
+    }
+
+    // Fuori dagli orari complessivi del centro.
+    if (!isInsideEnvelope(startMinutes, endMinutes, businessIntervals)) {
+        return {
+            allowed: false,
+            message: "L'appuntamento supera gli orari di apertura del centro."
+        };
+    }
+
+    // Fuori dagli orari complessivi dell'operatrice.
+    if (!isInsideEnvelope(startMinutes, endMinutes, operatorIntervals)) {
+        return {
+            allowed: false,
+            message: "L'appuntamento è fuori dal turno di lavoro dell'operatrice."
+        };
+    }
+
+    // L'appuntamento ricade in una pausa.
+    const breaks = [];
+
+    if (!insideBusiness) {
+        breaks.push("la pausa del centro");
+    }
+
+    if (!insideOperator) {
+        breaks.push("la pausa dell'operatrice");
+    }
+
+    return {
+        allowed: true,
+        requiresConfirmation: true,
+        message:
+            `L'orario selezionato ricade durante ${breaks.join(" e ")}.\n\n` +
+            "Vuoi comunque inserire manualmente questo appuntamento?"
+    };
+}
+
+
 /*
  * Divide gli appuntamenti in gruppi di intervalli che si sovrappongono.
  * All'interno di ogni gruppo assegna corsie indipendenti.
@@ -616,6 +809,25 @@ function createDayColumn(date, mobileActive = false) {
             alert(
                 "Spostamento non possibile: questa operatrice ha già un appuntamento in quell'orario."
             );
+            return;
+        }
+
+        const availability = validateScheduleAvailability(
+            newDate,
+            totalMinutes,
+            Number(appointment.duration),
+            appointment.operator
+        );
+
+        if (!availability.allowed) {
+            alert(availability.message);
+            return;
+        }
+
+        if (
+            availability.requiresConfirmation &&
+            !confirm(availability.message)
+        ) {
             return;
         }
 
@@ -1334,6 +1546,25 @@ export function initializeCalendar({
 
         if (hasConflict) {
             alert("Questa operatrice ha già un appuntamento in quell'orario. Scegli un altro orario o un'altra operatrice.");
+            return;
+        }
+
+        const availability = validateScheduleAvailability(
+            date,
+            startMinutes,
+            duration,
+            operator
+        );
+
+        if (!availability.allowed) {
+            alert(availability.message);
+            return;
+        }
+
+        if (
+            availability.requiresConfirmation &&
+            !confirm(availability.message)
+        ) {
             return;
         }
 
