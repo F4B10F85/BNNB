@@ -735,13 +735,23 @@ export function initializeSettings() {
 
                             </div>
 
+                            
                             <div class="settings-schedule-actions">
+
                                 <button type="button"
                                     class="primary-button"
                                     data-operator-save>
                                     Salva orari
                                 </button>
+
+                                <button type="button"
+                                    class="settings-schedule-copy-button"
+                                    data-operator-copy>
+                                    Copia su tutta la settimana
+                                </button>
+
                             </div>
+
 
                         </div>
                     </article>
@@ -817,6 +827,107 @@ export function initializeSettings() {
         renderOperatorSchedules();
     }
 
+
+    async function copyOperatorDayToWeek(operatorId, dayOfWeek) {
+
+        const editor = document.querySelector(
+            `[data-operator-editor="${operatorId}"]`
+        );
+
+        if (!editor) return;
+
+        const isWorking = editor.querySelector(
+            "[data-operator-working]"
+        ).checked;
+
+        const hasBreak = isWorking && editor.querySelector(
+            "[data-operator-break]"
+        ).checked;
+
+        const getValue = field =>
+            editor.querySelector(`[data-operator-field="${field}"]`)?.value || null;
+
+        const source = {
+            isWorking,
+            morningStart: isWorking ? getValue("morningStart") : null,
+            morningEnd: isWorking ? getValue("morningEnd") : null,
+            breakStart: hasBreak ? getValue("breakStart") : null,
+            breakEnd: hasBreak ? getValue("breakEnd") : null,
+            afternoonStart: hasBreak ? getValue("afternoonStart") : null,
+            afternoonEnd: hasBreak ? getValue("afternoonEnd") : null
+        };
+
+        if (isWorking && (
+            !source.morningStart ||
+            !source.morningEnd ||
+            (hasBreak && (
+                !source.breakStart ||
+                !source.breakEnd ||
+                !source.afternoonStart ||
+                !source.afternoonEnd
+            ))
+        )) {
+            alert("Completa tutti gli orari prima di copiarli.");
+            return;
+        }
+
+        const confirmed = confirm(
+            "Vuoi copiare questa configurazione su tutti i giorni della settimana per questa operatrice? Gli orari già presenti negli altri giorni verranno sostituiti."
+        );
+
+        if (!confirmed) return;
+
+        const schedules = DAYS.map(day => ({
+            ...getOperatorSchedule(operatorId, day.id),
+            operatorId,
+            dayOfWeek: day.id,
+            ...source
+        }));
+
+        const results = await Promise.all(
+            schedules.map(schedule =>
+                saveOperatorSchedule(operatorId, schedule)
+            )
+        );
+
+        const failed = results.some(result => !result.success);
+
+        if (failed) {
+            console.error("Errore durante la copia degli orari:", results);
+            alert("Non è stato possibile copiare tutti gli orari. Ricarica la configurazione e verifica i giorni salvati.");
+
+            const reload = await loadOperatorSchedules(operatorId);
+
+            if (reload.success) {
+                operatorSchedules[operatorId] = DAYS.map(day =>
+                    reload.data.find(item => item.dayOfWeek === day.id) || {
+                        id: null,
+                        operatorId,
+                        dayOfWeek: day.id,
+                        isWorking: false,
+                        morningStart: "09:00",
+                        morningEnd: "13:00",
+                        breakStart: "13:00",
+                        breakEnd: "14:00",
+                        afternoonStart: "14:00",
+                        afternoonEnd: "18:00"
+                    }
+                );
+            }
+
+            renderOperatorSchedules();
+            return;
+        }
+
+        operatorSchedules[operatorId] = results.map(result => result.data);
+
+        renderOperatorSchedules();
+
+        alert("Orari copiati correttamente su tutta la settimana.");
+    }
+
+
+
     function initializeOperatorScheduleEvents() {
 
         const container = $("settings-operator-schedule-list");
@@ -835,7 +946,7 @@ export function initializeSettings() {
                 renderOperatorSchedules();
                 return;
             }
-
+            
             const saveButton = event.target.closest("[data-operator-save]");
 
             if (saveButton) {
@@ -845,7 +956,21 @@ export function initializeSettings() {
                     editor.dataset.operatorEditor,
                     Number(editor.dataset.day)
                 );
+
+                return;
             }
+
+            const copyButton = event.target.closest("[data-operator-copy]");
+
+            if (copyButton) {
+                const editor = copyButton.closest("[data-operator-editor]");
+
+                await copyOperatorDayToWeek(
+                    editor.dataset.operatorEditor,
+                    Number(editor.dataset.day)
+                );
+            }
+
         });
 
         container.addEventListener("change", event => {
