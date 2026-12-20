@@ -9,6 +9,16 @@
 
 import { hasPermission } from "../../core/permissions.js";
 
+import {
+    loadInventoryData,
+    createInventoryItem,
+    updateInventoryItem,
+    createInventoryMovement,
+    updateInventoryMovement,
+    deleteInventoryMovement,
+    deletePurchaseMovements as deletePurchaseMovementsFromDB
+} from "../../services/inventory-data.js";
+
 const MOVEMENT_LABELS = {
     load: "Carico",
     unload: "Scarico",
@@ -22,8 +32,36 @@ export function initializeInventory({ settingsApi } = {}) {
         movements: [],
         editingId: null,
         activeItemId: null,
-        movementType: null
+        movementType: null,
+        editingMovementId: null
     };
+
+    async function loadData() {
+
+        if (!canViewInventory()) return;
+
+        try {
+            const data = await loadInventoryData();
+
+            state.items = data.items;
+            state.movements = data.movements;
+
+            render();
+
+            console.log("BN: magazzino sincronizzato con Supabase.");
+
+            return { success: true };
+
+        } catch (error) {
+
+            console.error("BN: errore caricamento magazzino:", error);
+
+            return {
+                success: false,
+                message: "Errore durante il caricamento del magazzino."
+            };
+        }
+    }
 
     const $ = id => document.getElementById(id);
 
@@ -412,7 +450,7 @@ export function initializeInventory({ settingsApi } = {}) {
        MOVIMENTAZIONI DI MAGAZZINO
     ============================================ */
 
-    function addMovement(
+    async function addMovement(
         item,
         type,
         quantity,
@@ -421,7 +459,6 @@ export function initializeInventory({ settingsApi } = {}) {
         purchaseId = null
     ) {
 
-        // Tutte le variazioni di giacenza richiedono adjust_stock.
         if (!canAdjustStock()) {
             console.warn("BN: movimentazione magazzino non autorizzata.");
             return false;
@@ -437,27 +474,34 @@ export function initializeInventory({ settingsApi } = {}) {
             return false;
         }
 
-        item.quantity = Number(next.toFixed(3));
+        const quantityChange = type === "adjustment"
+            ? Number((next - previous).toFixed(3))
+            : quantity;
 
-        state.movements.unshift({
-            id: crypto.randomUUID(),
-            itemId: item.id,
-            itemName: item.name,
-            type,
-            quantity: type === "adjustment"
-                ? Number((next - previous).toFixed(3))
-                : quantity,
-            previous,
-            next: item.quantity,
-            note: note.trim(),
-            operator: "Utente demo",
-            createdAt: new Date().toISOString(),
+        if (quantityChange === 0) return false;
 
-            // Collega il movimento all'acquisto che lo ha generato.
-            purchaseId
-        });
+        try {
 
-        return true;
+            await createInventoryMovement({
+                itemId: item.id,
+                type,
+                quantity: quantityChange,
+                note,
+                purchaseId
+            });
+
+            await loadData();
+
+            return true;
+
+        } catch (error) {
+
+            console.error("BN: errore registrazione movimento:", error);
+
+            alert(error.message || "Errore durante il salvataggio del movimento.");
+
+            return false;
+        }
     }
 
     function openMovement(item, type) {
@@ -467,6 +511,7 @@ export function initializeInventory({ settingsApi } = {}) {
             return;
         }
 
+        state.editingMovementId = null;
         state.activeItemId = item.id;
         state.movementType = type;
 
@@ -507,12 +552,10 @@ export function initializeInventory({ settingsApi } = {}) {
        STORICO MOVIMENTI
     ============================================ */
 
+    
     function openHistory(item) {
 
-        if (!canViewInventory()) {
-            console.warn("BN: visualizzazione storico non autorizzata.");
-            return;
-        }
+        if (!canViewInventory()) return;
 
         const movements = state.movements.filter(
             movement => movement.itemId === item.id
@@ -532,10 +575,11 @@ export function initializeInventory({ settingsApi } = {}) {
                     <div class="inventory-history-list">
                         ${movements.map(movement => {
 
-                            const amount =
-                                movement.type === "adjustment"
-                                    ? `${movement.quantity > 0 ? "+" : ""}${formatNumber(movement.quantity)}`
-                                    : `${movement.type === "load" ? "+" : "−"}${formatNumber(movement.quantity)}`;
+                            const amount = movement.type === "adjustment"
+                                ? `${movement.quantity > 0 ? "+" : ""}${formatNumber(movement.quantity)}`
+                                : `${movement.type === "load" ? "+" : "−"}${formatNumber(Math.abs(movement.quantity))}`;
+
+                            const canModify = canAdjustStock() && !movement.purchaseId;
 
                             return `
                                 <article class="inventory-history-entry">
@@ -550,11 +594,37 @@ export function initializeInventory({ settingsApi } = {}) {
                                         ${movement.note
                                             ? `<p>${escapeHtml(movement.note)}</p>`
                                             : ""}
+
+                                        ${movement.updatedAt
+                                            ? `<small>Modificato: ${new Date(movement.updatedAt).toLocaleString("it-IT")}</small>`
+                                            : ""}
                                     </div>
 
-                                    <strong class="${movement.quantity < 0 || movement.type === "unload" ? "negative" : "positive"}">
-                                        ${amount} ${escapeHtml(item.unit)}
-                                    </strong>
+                                    <div class="inventory-history-actions">
+                                        <strong class="${movement.quantity < 0 || movement.type === "unload" ? "negative" : "positive"}">
+                                            ${amount} ${escapeHtml(item.unit)}
+                                        </strong>
+
+                                        ${canModify ? `
+                                            <div class="inventory-history-buttons">
+                                                <button
+                                                    type="button"
+                                                    class="inventory-history-edit-button"
+                                                    data-action="edit-movement"
+                                                    data-id="${movement.id}">
+                                                    Modifica
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    class="inventory-history-delete-button"
+                                                    data-action="delete-movement"
+                                                    data-id="${movement.id}">
+                                                    Elimina
+                                                </button>
+                                            </div>
+                                        ` : ""}
+                                    </div>
                                 </article>
                             `;
                         }).join("")}
@@ -569,111 +639,296 @@ export function initializeInventory({ settingsApi } = {}) {
         openModal(elements.historyModal);
     }
 
+
+    function editMovement(movementId) {
+
+        if (!canAdjustStock()) return;
+
+        const movement = state.movements.find(
+            entry => entry.id === movementId
+        );
+
+        if (!movement || movement.purchaseId) return;
+
+        const item = state.items.find(
+            entry => entry.id === movement.itemId
+        );
+
+        if (!item) return;
+
+        state.editingMovementId = movement.id;
+        state.activeItemId = item.id;
+        state.movementType = movement.type;
+
+        $("inventory-movement-title").textContent =
+            `Modifica ${MOVEMENT_LABELS[movement.type].toLowerCase()}`;
+
+        $("inventory-movement-description").textContent =
+            `${item.name} · Giacenza attuale: ${formatNumber(item.quantity)} ${item.unit}`;
+
+        $("inventory-movement-quantity-label").textContent =
+            `Quantità (${item.unit})`;
+
+        // Carichi e scarichi hanno quantità positive.
+        // Le rettifiche mantengono il proprio segno.
+        $("inventory-movement-quantity").value =
+            movement.type === "adjustment"
+                ? movement.quantity
+                : Math.abs(movement.quantity);
+
+        $("inventory-movement-quantity").min =
+            movement.type === "adjustment" ? "-999999999" : "0.001";
+
+        $("inventory-movement-quantity").step = "0.001";
+
+        $("inventory-movement-note").value =
+            movement.note || "";
+
+        $("inventory-movement-note").required = false;
+
+        $("inventory-movement-note").placeholder =
+            "Nota del movimento";
+
+        // Chiude lo storico e apre la modale già esistente.
+        closeModal(elements.historyModal);
+        openModal(elements.movementModal);
+    }
+
+async function removeMovement(movementId) {
+
+    if (!canAdjustStock()) return;
+
+    const movement = state.movements.find(
+        entry => entry.id === movementId
+    );
+
+    if (!movement || movement.purchaseId) return;
+
+    const item = state.items.find(
+        entry => entry.id === movement.itemId
+    );
+
+    if (!item) return;
+
+    const confirmed = confirm(
+        "Vuoi eliminare definitivamente questo movimento?\n\nLa giacenza verrà aggiornata automaticamente."
+    );
+
+    if (!confirmed) return;
+
+    try {
+
+        await deleteInventoryMovement(movement.id);
+
+        await loadData();
+
+        const updatedItem = state.items.find(
+            entry => entry.id === item.id
+        );
+
+        if (updatedItem) {
+            openHistory(updatedItem);
+        }
+
+    } catch (error) {
+
+        console.error("BN: errore eliminazione movimento:", error);
+
+        alert(
+            error.message || "Errore durante l'eliminazione del movimento."
+        );
+    }
+}
+
     /* ============================================
        SALVATAGGIO ARTICOLO
     ============================================ */
 
-    elements.itemForm.addEventListener("submit", event => {
+    
+let isSavingItem = false;
+
+    elements.itemForm.addEventListener("submit", async event => {
 
         event.preventDefault();
 
+        // Impedisce doppi invii mentre il salvataggio è in corso.
+        if (isSavingItem) return;
+
+        const submitButton = elements.itemForm.querySelector(
+            'button[type="submit"]'
+        );
+
+        isSavingItem = true;
+
+        if (submitButton) {
+            submitButton.disabled = true;
+            submitButton.textContent = "Salvataggio...";
+        }
+
         const isEditing = Boolean(state.editingId);
 
-        if (isEditing && !canEditInventory()) {
-            alert("Non hai i permessi necessari per modificare gli articoli.");
-            return;
-        }
+        try {
 
-        if (!isEditing && !canCreateInventory()) {
-            alert("Non hai i permessi necessari per creare nuovi articoli.");
-            return;
-        }
-
-        const name = $("inventory-item-name").value.trim();
-        const category = $("inventory-item-category").value;
-        const unit = $("inventory-item-unit").value;
-        const minimum = Number($("inventory-item-minimum").value);
-        const notes = $("inventory-item-notes").value.trim();
-
-        if (!name || !category || !unit ||
-            !Number.isFinite(minimum) || minimum < 0) {
-            return;
-        }
-
-        if (isEditing) {
-
-            const item = state.items.find(
-                entry => entry.id === state.editingId
-            );
-
-            if (!item) return;
-
-            Object.assign(item, {
-                name,
-                category,
-                minimum,
-                notes,
-                active: $("inventory-item-active").checked
-            });
-
-        } else {
-
-            const quantity = canAdjustStock()
-                ? Number($("inventory-item-quantity").value)
-                : 0;
-
-            if (!Number.isFinite(quantity) || quantity < 0) {
-                return;
+            if (isEditing && !canEditInventory()) {
+                throw new Error("Non hai i permessi necessari per modificare gli articoli.");
             }
 
-            const item = {
-                id: crypto.randomUUID(),
-                name,
-                category,
-                unit,
-                quantity: 0,
-                minimum,
-                notes,
-                active: true
-            };
+            if (!isEditing && !canCreateInventory()) {
+                throw new Error("Non hai i permessi necessari per creare nuovi articoli.");
+            }
 
-            state.items.push(item);
+            const name = $("inventory-item-name").value.trim();
+            const category = $("inventory-item-category").value;
+            const unit = $("inventory-item-unit").value;
+            const minimum = Number($("inventory-item-minimum").value);
+            const notes = $("inventory-item-notes").value.trim();
 
-            // La giacenza iniziale viene registrata come primo carico.
-            // Senza adjust_stock, l'articolo parte da zero.
-            if (quantity > 0) {
+            if (!name || !category || !unit ||
+                !Number.isFinite(minimum) || minimum < 0) {
+                throw new Error("Controlla i campi obbligatori dell'articolo.");
+            }
 
-                const success = addMovement(
-                    item,
-                    "load",
-                    quantity,
-                    "Giacenza iniziale"
+            if (isEditing) {
+
+                const item = state.items.find(
+                    entry => entry.id === state.editingId
                 );
 
-                if (!success) {
-                    state.items = state.items.filter(
-                        entry => entry.id !== item.id
-                    );
+                if (!item) {
+                    throw new Error("Articolo non trovato.");
+                }
 
-                    return;
+                await updateInventoryItem(item.id, {
+                    name,
+                    category,
+                    minimum,
+                    notes,
+                    active: $("inventory-item-active").checked
+                });
+
+            } else {
+
+                const quantity = canAdjustStock()
+                    ? Number($("inventory-item-quantity").value)
+                    : 0;
+
+                if (!Number.isFinite(quantity) || quantity < 0) {
+                    throw new Error("La quantità iniziale non è valida.");
+                }
+
+                const newItem = await createInventoryItem({
+                    name,
+                    category,
+                    unit,
+                    minimum,
+                    notes
+                });
+
+                if (quantity > 0) {
+
+                    await createInventoryMovement({
+                        itemId: newItem.id,
+                        type: "load",
+                        quantity,
+                        note: "Giacenza iniziale"
+                    });
                 }
             }
-        }
 
-        closeModal(elements.itemModal);
-        render();
+            await loadData();
+
+            closeModal(elements.itemModal);
+
+        } catch (error) {
+
+            console.error("BN: errore salvataggio articolo:", error);
+
+            alert(error.message || "Errore durante il salvataggio dell'articolo.");
+
+        } finally {
+
+            // Il pulsante torna disponibile anche se il salvataggio fallisce.
+            isSavingItem = false;
+
+            if (submitButton) {
+                submitButton.disabled = false;
+                submitButton.textContent = "Salva articolo";
+            }
+        }
     });
+
 
     /* ============================================
        SALVATAGGIO MOVIMENTAZIONE
     ============================================ */
 
-    elements.movementForm.addEventListener("submit", event => {
+    elements.movementForm.addEventListener("submit", async event => {
 
         event.preventDefault();
 
         if (!canAdjustStock()) {
             alert("Non hai i permessi necessari per modificare le giacenze.");
+            return;
+        }
+
+        // MODIFICA DI UN MOVIMENTO ESISTENTE
+        if (state.editingMovementId) {
+
+            const movement = state.movements.find(
+                entry => entry.id === state.editingMovementId
+            );
+
+            const quantity = Number(
+                $("inventory-movement-quantity").value
+            );
+
+            const note = $("inventory-movement-note").value.trim();
+
+            if (!movement) {
+                alert("Movimento non trovato.");
+                return;
+            }
+
+            if (
+                !Number.isFinite(quantity) ||
+                (movement.type === "adjustment" ? quantity === 0 : quantity <= 0)
+            ) {
+                alert("Inserisci una quantità valida.");
+                return;
+            }
+
+            try {
+
+                await updateInventoryMovement({
+                    movementId: movement.id,
+                    type: movement.type,
+                    quantity,
+                    note
+                });
+
+                const itemId = movement.itemId;
+
+                state.editingMovementId = null;
+
+                await loadData();
+
+                closeModal(elements.movementModal);
+
+                const updatedItem = state.items.find(
+                    entry => entry.id === itemId
+                );
+
+                if (updatedItem) {
+                    openHistory(updatedItem);
+                }
+
+            } catch (error) {
+
+                console.error("BN: errore modifica movimento:", error);
+
+                alert(error.message || "Errore durante la modifica del movimento.");
+            }
+
             return;
         }
 
@@ -704,18 +959,15 @@ export function initializeInventory({ settingsApi } = {}) {
             return;
         }
 
-        const success =
-            state.movementType === "adjustment"
-                ? addMovement(item, "adjustment", 0, note, quantity)
-                : addMovement(item, state.movementType, quantity, note);
+        const success = state.movementType === "adjustment"
+            ? await addMovement(item, "adjustment", 0, note, quantity)
+            : await addMovement(item, state.movementType, quantity, note);
 
         if (!success) {
-            alert("La quantità indicata non è valida.");
             return;
         }
 
         closeModal(elements.movementModal);
-        render();
     });
 
     /* ============================================
@@ -751,6 +1003,21 @@ export function initializeInventory({ settingsApi } = {}) {
 
         if (action === "history") {
             openHistory(item);
+        }
+    });
+
+    $("inventory-history-content").addEventListener("click", event => {
+
+        const button = event.target.closest("button[data-action]");
+
+        if (!button) return;
+
+        if (button.dataset.action === "edit-movement") {
+            editMovement(button.dataset.id);
+        }
+
+        if (button.dataset.action === "delete-movement") {
+            removeMovement(button.dataset.id);
         }
     });
 
@@ -815,27 +1082,7 @@ export function initializeInventory({ settingsApi } = {}) {
        AGGIORNAMENTO CONFIGURAZIONE
     ============================================ */
 
-    function refreshConfiguration(change = {}) {
-
-        if (change.action === "rename" && change.type === "category") {
-
-            state.items.forEach(item => {
-
-                if (item.category === change.oldName) {
-                    item.category = change.newName;
-                }
-            });
-        }
-
-        if (change.action === "rename" && change.type === "unit") {
-
-            state.items.forEach(item => {
-
-                if (item.unit === change.oldName) {
-                    item.unit = change.newName;
-                }
-            });
-        }
+    function refreshConfiguration() {
 
         const currentFilter = elements.category.value;
 
@@ -845,7 +1092,7 @@ export function initializeInventory({ settingsApi } = {}) {
             currentFilter
         );
 
-        render();
+        loadData();
     }
 
     if (settingsApi?.setOnChange) {
@@ -856,7 +1103,7 @@ export function initializeInventory({ settingsApi } = {}) {
        INTEGRAZIONE CON ACQUISTI
     ============================================ */
 
-    function receivePurchaseItem(
+    async function receivePurchaseItem(
         itemId,
         quantity,
         note = "Ricezione acquisto",
@@ -878,7 +1125,7 @@ export function initializeInventory({ settingsApi } = {}) {
             return false;
         }
 
-        const success = addMovement(
+        return addMovement(
             item,
             "load",
             amount,
@@ -886,15 +1133,12 @@ export function initializeInventory({ settingsApi } = {}) {
             null,
             purchaseId
         );
-
-        if (success) render();
-
-        return success;
     }
 
     // Elimina i carichi generati da un acquisto.
     // Richiede adjust_stock perché modifica le giacenze.
-    function deletePurchaseMovements(purchaseId) {
+
+    async function deletePurchaseMovements(purchaseId) {
 
         if (!canAdjustStock()) {
             return {
@@ -903,99 +1147,25 @@ export function initializeInventory({ settingsApi } = {}) {
             };
         }
 
-        const linkedMovements = state.movements.filter(
-            movement => movement.purchaseId === purchaseId
-        );
+        try {
 
-        if (linkedMovements.length === 0) {
+            const result = await deletePurchaseMovementsFromDB(purchaseId);
+
+            if (!result.ok) return result;
+
+            await loadData();
+
             return { ok: true };
-        }
 
-        if (linkedMovements.some(
-            movement => movement.type !== "load"
-        )) {
+        } catch (error) {
+
+            console.error("BN: errore eliminazione movimenti acquisto:", error);
+
             return {
                 ok: false,
-                message: "Sono presenti movimenti non compatibili con l'eliminazione."
+                message: error.message || "Errore durante l'eliminazione dei movimenti."
             };
         }
-
-        // Controlla che non esistano movimentazioni successive
-        // sugli stessi articoli, estranee all'acquisto da eliminare.
-        for (const movement of linkedMovements) {
-
-            const movementIndex = state.movements.indexOf(movement);
-
-            const hasLaterMovement = state.movements
-                .slice(0, movementIndex)
-                .some(otherMovement =>
-                    otherMovement.itemId === movement.itemId &&
-                    otherMovement.purchaseId !== purchaseId
-                );
-
-            if (hasLaterMovement) {
-
-                return {
-                    ok: false,
-                    message:
-                        `Non è possibile eliminare questo acquisto perché l'articolo "${movement.itemName}" ha già subito altre movimentazioni successive.`
-                };
-            }
-        }
-
-        const quantitiesToRemove = new Map();
-
-        for (const movement of linkedMovements) {
-
-            const current =
-                quantitiesToRemove.get(movement.itemId) || 0;
-
-            quantitiesToRemove.set(
-                movement.itemId,
-                current + movement.quantity
-            );
-        }
-
-        // Verifica tutte le giacenze prima di modificare i dati.
-        for (const [itemId, quantity] of quantitiesToRemove) {
-
-            const item = state.items.find(
-                entry => entry.id === itemId
-            );
-
-            if (!item || item.quantity - quantity < -0.0005) {
-
-                return {
-                    ok: false,
-                    message: "Non è possibile ripristinare correttamente tutte le giacenze."
-                };
-            }
-        }
-
-        // Ripristina le giacenze.
-        for (const [itemId, quantity] of quantitiesToRemove) {
-
-            const item = state.items.find(
-                entry => entry.id === itemId
-            );
-
-            item.quantity = Number(
-                (item.quantity - quantity).toFixed(3)
-            );
-        }
-
-        // Rimuove i movimenti collegati all'acquisto.
-        const movementIds = new Set(
-            linkedMovements.map(movement => movement.id)
-        );
-
-        state.movements = state.movements.filter(
-            movement => !movementIds.has(movement.id)
-        );
-
-        render();
-
-        return { ok: true };
     }
 
     /* ============================================
@@ -1050,6 +1220,7 @@ export function initializeInventory({ settingsApi } = {}) {
 
     return {
         render,
+        loadData,
         refreshConfiguration,
         receivePurchaseItem,
         deletePurchaseMovements,

@@ -83,3 +83,79 @@
 #inventory-history-modal.active {
     display: flex;
 }
+/* ============================================
+   PULSANTE MODIFICA STORICO MAGAZZINO
+============================================ */
+
+.inventory-history-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 9px;
+    flex-shrink: 0;
+}
+
+.inventory-history-edit-button {
+    min-height: 29px;
+    padding: 0 11px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: #fffaf8;
+    color: var(--primary-dark);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .2s, border-color .2s, color .2s;
+}
+
+.inventory-history-edit-button:hover {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary-dark);
+}
+
+.inventory-history-edit-button:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.inventory-history-edit-button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.inventory-history-buttons {
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+
+.inventory-history-edit-button,
+.inventory-history-delete-button {
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: #fff;
+    color: var(--text);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.inventory-history-edit-button:hover {
+    background: var(--surface);
+}
+
+.inventory-history-delete-button {
+    color: #a34d58;
+    border-color: #e8cbd0;
+}
+
+.inventory-history-delete-button:hover {
+    background: #fbf0f1;
+    border-color: #d9aeb5;
+}

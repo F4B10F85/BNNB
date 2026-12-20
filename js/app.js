@@ -104,6 +104,12 @@ window.addEventListener("bn:permissions-loaded", async () => {
             result.roles || []
         );
 
+        const inventoryResult = await inventoryModule.loadData();
+
+        if (!inventoryResult.success) {
+            alert(inventoryResult.message);
+        }
+
         // Aggiorna le sezioni con i dati appena caricati.
         clientsModule.render();
         servicesModule.render();
