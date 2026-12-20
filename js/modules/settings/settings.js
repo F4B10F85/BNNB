@@ -29,7 +29,11 @@ import {
     createOperator,
     updateOperator,
     updateOperatorStatus,
-    deleteOperator
+    deleteOperator,
+    loadBusinessSchedules,
+    saveBusinessSchedule,
+    loadOperatorSchedules,
+    saveOperatorSchedule
 } from "../../services/settings-data.js";
 
 const DEFAULT_CATEGORIES = [
@@ -97,6 +101,24 @@ export function initializeSettings() {
     const operators = DEFAULT_OPERATORS.map(operator => ({ ...operator }));
 
     let editing = null;
+
+    // ----------------------------------------
+    // ORARI E DISPONIBILITÀ
+    // ----------------------------------------
+
+    const DAYS = [
+        { id: 1, name: "Lunedì", short: "Lun" },
+        { id: 2, name: "Martedì", short: "Mar" },
+        { id: 3, name: "Mercoledì", short: "Mer" },
+        { id: 4, name: "Giovedì", short: "Gio" },
+        { id: 5, name: "Venerdì", short: "Ven" },
+        { id: 6, name: "Sabato", short: "Sab" },
+        { id: 0, name: "Domenica", short: "Dom" }
+    ];
+
+    let businessSchedules = [];
+    let operatorSchedules = {};
+    let selectedOperatorDays = {};
 
     // I moduli collegati possono iscriversi alle modifiche.
     const subscribers = new Set();
@@ -383,6 +405,495 @@ export function initializeSettings() {
         }).join("");
     }
 
+
+    // ----------------------------------------
+    // ORARI DEL CENTRO
+    // ----------------------------------------
+
+    function getDefaultBusinessSchedules() {
+        return DAYS.map(day => ({
+            id: null,
+            dayOfWeek: day.id,
+            isOpen: false,
+            openingTime: "09:00",
+            closingTime: "13:00",
+            afternoonOpeningTime: "14:00",
+            afternoonClosingTime: "18:00"
+        }));
+    }
+
+    function renderBusinessSchedules() {
+        const container = $("settings-business-schedule-list");
+        if (!container) return;
+
+        container.innerHTML = DAYS.map(day => {
+            const schedule = businessSchedules.find(
+                item => item.dayOfWeek === day.id
+            );
+
+            if (!schedule) return "";
+
+            return `
+                <article class="settings-business-day ${schedule.isOpen ? "" : "settings-schedule-closed"}"
+                    data-business-day="${day.id}">
+
+                    <strong class="settings-business-day-name">
+                        ${day.name}
+                    </strong>
+
+                    <label>
+                        <input type="checkbox"
+                            data-business-open="${day.id}"
+                            ${schedule.isOpen ? "checked" : ""}>
+                        Aperto
+                    </label>
+
+                    <div class="settings-schedule-fields">
+
+                        <div class="settings-time-field">
+                            <label> Apertura </label>
+                            <input type="time"
+                                data-business-field="openingTime"
+                                value="${schedule.openingTime ?? ""}"
+                                ${!schedule.isOpen ? "disabled" : ""}>
+                        </div>
+
+                        <div class="settings-time-field">
+                            <label> Chiusura mattina </label>
+                            <input type="time"
+                                data-business-field="closingTime"
+                                value="${schedule.closingTime ?? ""}"
+                                ${!schedule.isOpen ? "disabled" : ""}>
+                        </div>
+
+                        <div class="settings-time-field">
+                            <label> Riapertura </label>
+                            <input type="time"
+                                data-business-field="afternoonOpeningTime"
+                                value="${schedule.afternoonOpeningTime ?? ""}"
+                                ${!schedule.isOpen ? "disabled" : ""}>
+                        </div>
+
+                        <div class="settings-time-field">
+                            <label> Chiusura </label>
+                            <input type="time"
+                                data-business-field="afternoonClosingTime"
+                                value="${schedule.afternoonClosingTime ?? ""}"
+                                ${!schedule.isOpen ? "disabled" : ""}>
+                        </div>
+
+                    </div>
+                </article>
+            `;
+        }).join("");
+    }
+
+    async function handleBusinessScheduleChange(dayOfWeek, field, value) {
+        const schedule = businessSchedules.find(
+            item => item.dayOfWeek === dayOfWeek
+        );
+
+        if (!schedule) return;
+
+        const updatedSchedule = {
+            ...schedule,
+            [field]: value
+        };
+
+        // Se il centro viene aperto, assegna orari predefiniti
+        // se non sono già presenti.
+        if (field === "isOpen" && value === true) {
+            updatedSchedule.openingTime ||= "09:00";
+            updatedSchedule.closingTime ||= "13:00";
+            updatedSchedule.afternoonOpeningTime ||= "14:00";
+            updatedSchedule.afternoonClosingTime ||= "18:00";
+        }
+
+        // Se il centro viene chiuso, elimina gli orari.
+        if (field === "isOpen" && value === false) {
+            updatedSchedule.openingTime = null;
+            updatedSchedule.closingTime = null;
+            updatedSchedule.afternoonOpeningTime = null;
+            updatedSchedule.afternoonClosingTime = null;
+        }
+
+        const result = await saveBusinessSchedule(updatedSchedule);
+
+        if (!result.success) {
+            console.error("ERRORE SALVATAGGIO ORARI:", result.error);
+
+            alert(
+                "Errore Supabase: " +
+                (result.error?.message || result.message || "Errore non identificato.")
+            );
+
+            renderBusinessSchedules();
+            return;
+        }
+
+        Object.assign(schedule, {
+            id: result.data.id,
+            dayOfWeek: result.data.day_of_week,
+            isOpen: result.data.is_open,
+            openingTime: result.data.opening_time,
+            closingTime: result.data.closing_time,
+            afternoonOpeningTime: result.data.afternoon_opening_time,
+            afternoonClosingTime: result.data.afternoon_closing_time
+        });
+
+        renderBusinessSchedules();
+    }
+
+    function initializeBusinessScheduleEvents() {
+        const container = $("settings-business-schedule-list");
+
+        if (!container) return;
+
+        container.addEventListener("change", event => {
+            const dayElement = event.target.closest("[data-business-day]");
+            if (!dayElement) return;
+
+            const dayOfWeek = Number(dayElement.dataset.businessDay);
+
+            if (event.target.matches("[data-business-open]")) {
+                handleBusinessScheduleChange(
+                    dayOfWeek,
+                    "isOpen",
+                    event.target.checked
+                );
+                return;
+            }
+
+            const field = event.target.dataset.businessField;
+
+            if (field) {
+                handleBusinessScheduleChange(
+                    dayOfWeek,
+                    field,
+                    event.target.value
+                );
+            }
+        });
+    }
+
+
+    async function loadSchedulesData() {
+        const result = await loadBusinessSchedules();
+
+        if (!result.success) {
+            throw new Error("Impossibile caricare gli orari del centro.");
+        }
+
+        const savedSchedules = result.data ?? [];
+
+        businessSchedules = getDefaultBusinessSchedules().map(defaultSchedule => {
+            const saved = savedSchedules.find(
+                item => item.dayOfWeek === defaultSchedule.dayOfWeek
+            );
+
+            return saved
+                ? { ...defaultSchedule, ...saved }
+                : defaultSchedule;
+        });
+
+        renderBusinessSchedules();
+    }
+
+
+
+    function getOperatorSchedule(operatorId, dayOfWeek) {
+        return operatorSchedules[operatorId]?.find(
+            item => item.dayOfWeek === dayOfWeek
+        );
+    }
+
+    function renderOperatorSchedules() {
+
+        const container = $("settings-operator-schedule-list");
+        if (!container) return;
+
+        container.innerHTML = operators
+            .filter(operator => operator.active)
+            .map(operator => {
+
+                const days = operatorSchedules[operator.id] || [];
+                const selectedDay = selectedOperatorDays[operator.id] ?? 1;
+
+                const schedule = getOperatorSchedule(
+                    operator.id,
+                    selectedDay
+                );
+
+                if (!schedule) return "";
+
+                return `
+                    <article class="settings-operator-schedule-card">
+
+                        <header class="settings-panel-heading">
+                            <div>
+                                <h3>${escapeHtml(getOperatorNameFromData(operator))}</h3>
+                                <p>Disponibilità settimanale</p>
+                            </div>
+                        </header>
+
+                        <div class="settings-operator-day-tabs">
+                            ${DAYS.map(day => {
+                                const daySchedule = getOperatorSchedule(
+                                    operator.id,
+                                    day.id
+                                );
+
+                                return `
+                                    <button type="button"
+                                        class="settings-operator-day-button
+                                        ${selectedDay === day.id ? "active" : ""}
+                                        ${daySchedule?.isWorking ? "working" : ""}"
+                                        data-operator-day="${day.id}"
+                                        data-operator-id="${operator.id}">
+                                        ${day.short}
+                                    </button>
+                                `;
+                            }).join("")}
+                        </div>
+
+                        <div class="settings-operator-day-editor"
+                            data-operator-editor="${operator.id}"
+                            data-day="${selectedDay}">
+
+                            <label class="settings-schedule-working">
+                                <input type="checkbox"
+                                    data-operator-working
+                                    ${schedule.isWorking ? "checked" : ""}>
+                                Giorno lavorativo
+                            </label>
+
+                            <div class="settings-schedule-fields">
+
+                                <div class="settings-time-field">
+                                    <label>Inizio mattina</label>
+                                    <input type="time"
+                                        data-operator-field="morningStart"
+                                        value="${schedule.morningStart ?? ""}"
+                                        ${!schedule.isWorking ? "disabled" : ""}>
+                                </div>
+
+                                <div class="settings-time-field">
+                                    <label>Fine mattina</label>
+                                    <input type="time"
+                                        data-operator-field="morningEnd"
+                                        value="${schedule.morningEnd ?? ""}"
+                                        ${!schedule.isWorking ? "disabled" : ""}>
+                                </div>
+
+                            </div>
+
+                            <label class="settings-schedule-working">
+                                <input type="checkbox"
+                                    data-operator-break
+                                    ${schedule.breakStart && schedule.breakEnd ? "checked" : ""}
+                                    ${!schedule.isWorking ? "disabled" : ""}>
+                                Prevede pausa pranzo
+                            </label>
+
+                            <div class="settings-schedule-fields"
+                                data-operator-break-fields
+                                ${!schedule.isWorking || !schedule.breakStart ? 'hidden' : ""}>
+
+                                <div class="settings-time-field">
+                                    <label>Inizio pausa</label>
+                                    <input type="time"
+                                        data-operator-field="breakStart"
+                                        value="${schedule.breakStart ?? ""}">
+                                </div>
+
+                                <div class="settings-time-field">
+                                    <label>Fine pausa</label>
+                                    <input type="time"
+                                        data-operator-field="breakEnd"
+                                        value="${schedule.breakEnd ?? ""}">
+                                </div>
+
+                            </div>
+
+                            <div class="settings-schedule-fields"
+                                data-operator-afternoon-fields
+                                ${!schedule.isWorking || !schedule.breakStart ? 'hidden' : ""}>
+
+                                <div class="settings-time-field">
+                                    <label>Inizio pomeriggio</label>
+                                    <input type="time"
+                                        data-operator-field="afternoonStart"
+                                        value="${schedule.afternoonStart ?? ""}">
+                                </div>
+
+                                <div class="settings-time-field">
+                                    <label>Fine pomeriggio</label>
+                                    <input type="time"
+                                        data-operator-field="afternoonEnd"
+                                        value="${schedule.afternoonEnd ?? ""}">
+                                </div>
+
+                            </div>
+
+                            <div class="settings-schedule-actions">
+                                <button type="button"
+                                    class="primary-button"
+                                    data-operator-save>
+                                    Salva orari
+                                </button>
+                            </div>
+
+                        </div>
+                    </article>
+                `;
+            }).join("");
+    }
+
+
+    async function saveOperatorDay(operatorId, dayOfWeek) {
+
+        const editor = document.querySelector(
+            `[data-operator-editor="${operatorId}"]`
+        );
+
+        if (!editor) return;
+
+        const current = getOperatorSchedule(operatorId, dayOfWeek);
+        if (!current) return;
+
+        const isWorking = editor.querySelector(
+            "[data-operator-working]"
+        ).checked;
+
+        const hasBreak = editor.querySelector(
+            "[data-operator-break]"
+        ).checked;
+
+        const getValue = field =>
+            editor.querySelector(`[data-operator-field="${field}"]`)?.value || null;
+
+        const updated = {
+            ...current,
+            isWorking,
+            morningStart: isWorking ? getValue("morningStart") : null,
+            morningEnd: isWorking ? getValue("morningEnd") : null,
+            breakStart: isWorking && hasBreak ? getValue("breakStart") : null,
+            breakEnd: isWorking && hasBreak ? getValue("breakEnd") : null,
+            afternoonStart: isWorking && hasBreak ? getValue("afternoonStart") : null,
+            afternoonEnd: isWorking && hasBreak ? getValue("afternoonEnd") : null
+        };
+
+        if (isWorking && (
+            !updated.morningStart ||
+            !updated.morningEnd ||
+            (hasBreak && (
+                !updated.breakStart ||
+                !updated.breakEnd ||
+                !updated.afternoonStart ||
+                !updated.afternoonEnd
+            ))
+        )) {
+            alert("Completa tutti gli orari richiesti.");
+            return;
+        }
+
+        const result = await saveOperatorSchedule(operatorId, updated);
+
+        if (!result.success) {
+            console.error("ERRORE SALVATAGGIO ORARI OPERATRICE:", result.error);
+            alert(
+                "Errore nel salvataggio: " +
+                (result.error?.message || "Errore non identificato.")
+            );
+            return;
+        }
+
+        const index = operatorSchedules[operatorId].findIndex(
+            item => item.dayOfWeek === dayOfWeek
+        );
+
+        operatorSchedules[operatorId][index] = result.data;
+
+        renderOperatorSchedules();
+    }
+
+    function initializeOperatorScheduleEvents() {
+
+        const container = $("settings-operator-schedule-list");
+        if (!container) return;
+
+        container.addEventListener("click", async event => {
+
+            const dayButton = event.target.closest("[data-operator-day]");
+
+            if (dayButton) {
+                const operatorId = dayButton.dataset.operatorId;
+
+                selectedOperatorDays[operatorId] =
+                    Number(dayButton.dataset.operatorDay);
+
+                renderOperatorSchedules();
+                return;
+            }
+
+            const saveButton = event.target.closest("[data-operator-save]");
+
+            if (saveButton) {
+                const editor = saveButton.closest("[data-operator-editor]");
+
+                await saveOperatorDay(
+                    editor.dataset.operatorEditor,
+                    Number(editor.dataset.day)
+                );
+            }
+        });
+
+        container.addEventListener("change", event => {
+
+            if (
+                !event.target.matches("[data-operator-working]") &&
+                !event.target.matches("[data-operator-break]")
+            ) return;
+
+            const editor = event.target.closest("[data-operator-editor]");
+            const isWorking = editor.querySelector(
+                "[data-operator-working]"
+            ).checked;
+
+            const breakCheckbox = editor.querySelector("[data-operator-break]");
+
+            breakCheckbox.disabled = !isWorking;
+
+            if (!isWorking) {
+                breakCheckbox.checked = false;
+            }
+
+            const hasBreak = isWorking && breakCheckbox.checked;
+
+            editor.querySelectorAll("[data-operator-field]").forEach(input => {
+
+                const field = input.dataset.operatorField;
+
+                const isBreakOrAfternoon = [
+                    "breakStart",
+                    "breakEnd",
+                    "afternoonStart",
+                    "afternoonEnd"
+                ].includes(field);
+
+                input.disabled = !isWorking || (isBreakOrAfternoon && !hasBreak);
+            });
+
+            editor.querySelector("[data-operator-break-fields]").hidden =
+                !hasBreak;
+
+            editor.querySelector("[data-operator-afternoon-fields]").hidden =
+                !hasBreak;
+        });
+    }
+
+
+
     // ----------------------------------------
     // RENDERING COMPLETO
     // ----------------------------------------
@@ -392,6 +903,8 @@ export function initializeSettings() {
         renderSimpleCollection("unit");
         renderRoles();
         renderOperators();
+        renderBusinessSchedules();
+        renderOperatorSchedules();
     }
 
     // ----------------------------------------
@@ -749,6 +1262,25 @@ function renderOperatorFields(operator = null) {
 
             operators.push(result.data);
 
+            // Inizializza i sette giorni della nuova operatrice.
+            operatorSchedules[result.data.id] = DAYS.map(day => ({
+                id: null,
+                operatorId: result.data.id,
+                dayOfWeek: day.id,
+                isWorking: false,
+                morningStart: "09:00",
+                morningEnd: "13:00",
+                breakStart: "13:00",
+                breakEnd: "14:00",
+                afternoonStart: "14:00",
+                afternoonEnd: "18:00"
+            }));
+
+            selectedOperatorDays[result.data.id] = 1;
+
+            renderOperators();
+            renderOperatorSchedules();
+
             notifyChange({
                 type: "operator",
                 action: "create",
@@ -943,6 +1475,9 @@ function renderOperatorFields(operator = null) {
     // EVENTI DELLE LISTE
     // ----------------------------------------
 
+    initializeBusinessScheduleEvents();
+    initializeOperatorScheduleEvents();
+
     document.querySelectorAll("[data-settings-add]").forEach(button => {
 
         button.addEventListener("click", () => {
@@ -1018,76 +1553,121 @@ function renderOperatorFields(operator = null) {
         // ------------------------------------
 
         
-        async setDatabaseData(databaseOperators, databaseRoles) {
+        
+    async setDatabaseData(databaseOperators, databaseRoles) {
 
-            // ------------------------------------
-            // CARICAMENTO CATEGORIE E UNITÀ
-            // ------------------------------------
+        const [
+            categoriesResult,
+            unitsResult,
+            businessSchedulesResult
+        ] = await Promise.all([
+            loadInventoryCategories(),
+            loadInventoryUnits(),
+            loadBusinessSchedules()
+        ]);
 
-            const [categoriesResult, unitsResult] = await Promise.all([
-                loadInventoryCategories(),
-                loadInventoryUnits()
-            ]);
+        if (!categoriesResult.success) {
+            throw new Error("Impossibile caricare le categorie magazzino.");
+        }
 
-            if (!categoriesResult.success) {
-                throw new Error("Impossibile caricare le categorie magazzino.");
+        if (!unitsResult.success) {
+            throw new Error("Impossibile caricare le unità di misura.");
+        }
+
+        if (!businessSchedulesResult.success) {
+            throw new Error("Impossibile caricare gli orari del centro.");
+        }
+
+        businessSchedules = getDefaultBusinessSchedules().map(defaultSchedule => {
+            const saved = businessSchedulesResult.data.find(
+                item => item.dayOfWeek === defaultSchedule.dayOfWeek
+            );
+
+            return saved
+                ? { ...defaultSchedule, ...saved }
+                : defaultSchedule;
+        });
+
+        categories.splice(0, categories.length, ...categoriesResult.data);
+        units.splice(0, units.length, ...unitsResult.data);
+
+        operators.splice(
+            0,
+            operators.length,
+            ...databaseOperators.map(operator => ({
+                id: operator.id,
+                firstName: operator.firstName,
+                lastName: operator.lastName,
+                roleId: operator.roleId,
+                color: operator.color,
+                active: operator.active
+            }))
+        );
+
+        roles.splice(
+            0,
+            roles.length,
+            ...databaseRoles.map(role => ({
+                id: role.id,
+                name: role.name,
+                code: role.code,
+                active: role.active
+            }))
+        );
+
+        // CARICAMENTO ORARI OPERATRICI
+
+        operatorSchedules = {};
+
+        const scheduleResults = await Promise.all(
+            operators.map(operator => loadOperatorSchedules(operator.id))
+        );
+
+        for (let i = 0; i < operators.length; i++) {
+
+            const result = scheduleResults[i];
+
+            if (!result.success) {
+                throw new Error(
+                    `Impossibile caricare gli orari di ${getOperatorNameFromData(operators[i])}.`
+                );
             }
 
-            if (!unitsResult.success) {
-                throw new Error("Impossibile caricare le unità di misura.");
-            }
+            operatorSchedules[operators[i].id] = DAYS.map(day => {
 
-            categories.splice(
-                0,
-                categories.length,
-                ...categoriesResult.data
-            );
+                const saved = result.data.find(
+                    item => item.dayOfWeek === day.id
+                );
 
-            units.splice(
-                0,
-                units.length,
-                ...unitsResult.data
-            );
-
-            // ------------------------------------
-            // CARICAMENTO OPERATORI
-            // ------------------------------------
-
-            operators.splice(
-                0,
-                operators.length,
-                ...databaseOperators.map(operator => ({
-                    id: operator.id,
-                    firstName: operator.firstName,
-                    lastName: operator.lastName,
-                    roleId: operator.roleId,
-                    color: operator.color,
-                    active: operator.active
-                }))
-            );
-
-            // ------------------------------------
-            // CARICAMENTO RUOLI
-            // ------------------------------------
-
-            roles.splice(
-                0,
-                roles.length,
-                ...databaseRoles.map(role => ({
-                    id: role.id,
-                    name: role.name,
-                    code: role.code,
-                    active: role.active
-                }))
-            );
-
-            render();
-
-            notifyChange({
-                type: "database",
-                action: "loaded"
+                return saved || {
+                    id: null,
+                    operatorId: operators[i].id,
+                    dayOfWeek: day.id,
+                    isWorking: false,
+                    morningStart: "09:00",
+                    morningEnd: "13:00",
+                    breakStart: "13:00",
+                    breakEnd: "14:00",
+                    afternoonStart: "14:00",
+                    afternoonEnd: "18:00"
+                };
             });
-        },
+
+            if (selectedOperatorDays[operators[i].id] === undefined) {
+                selectedOperatorDays[operators[i].id] = 1;
+            }
+        }
+
+        render();
+
+        renderOperatorSchedules();
+
+        notifyChange({
+            type: "database",
+            action: "loaded"
+        });
+    },
+
 
 
         // ------------------------------------

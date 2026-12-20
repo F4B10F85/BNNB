@@ -356,3 +356,201 @@
 
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
 }
+
+/* =====================================================
+   ORARI E DISPONIBILITÀ
+===================================================== */
+
+.settings-schedules {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+}
+
+.settings-schedule-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.settings-business-day {
+    display: grid;
+    grid-template-columns: 120px 110px 1fr;
+    align-items: center;
+    gap: 18px;
+    padding: 14px 16px;
+    background: var(--color-background, #FAF8F7);
+    border: 1px solid var(--color-border, #EAE4E2);
+    border-radius: 10px;
+}
+
+.settings-business-day-name {
+    font-weight: 600;
+    color: var(--color-text, #514950);
+}
+
+.settings-schedule-fields {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.settings-time-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.settings-time-field label {
+    font-size: 11px;
+    color: var(--color-muted, #89818A);
+}
+
+.settings-time-field input {
+    min-width: 105px;
+    padding: 9px 10px;
+    border: 1px solid var(--color-border, #E5DEDC);
+    border-radius: 7px;
+    background: #FFFFFF;
+    color: var(--color-text, #514950);
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.settings-schedule-closed {
+    opacity: 0.55;
+}
+
+.settings-schedule-closed .settings-schedule-fields {
+    pointer-events: none;
+}
+
+/* ORARI OPERATRICI */
+
+.settings-operator-schedules {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.settings-operator-schedule-card {
+    padding: 20px;
+    border: 1px solid var(--color-border, #EAE4E2);
+    border-radius: 12px;
+    background: #FFFFFF;
+}
+
+.settings-operator-schedule-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.settings-operator-schedule-heading h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--color-text, #514950);
+}
+
+.settings-operator-day-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.settings-operator-day-button {
+    min-width: 42px;
+    padding: 9px 12px;
+    border: 1px solid var(--color-border, #E5DEDC);
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: var(--color-text, #514950);
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.settings-operator-day-button:hover {
+    border-color: var(--color-accent, #B88E9B);
+}
+
+.settings-operator-day-button.active {
+    background: var(--color-accent, #B88E9B);
+    border-color: var(--color-accent, #B88E9B);
+    color: #FFFFFF;
+}
+
+.settings-operator-day-editor {
+    padding: 18px;
+    border-radius: 10px;
+    background: var(--color-background, #FAF8F7);
+}
+
+.settings-operator-day-editor .settings-schedule-fields {
+    margin-top: 16px;
+}
+
+.settings-schedule-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.settings-schedule-copy-button {
+    padding: 9px 14px;
+    border: 1px solid var(--color-border, #E5DEDC);
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: var(--color-text, #514950);
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.settings-schedule-copy-button:hover {
+    border-color: var(--color-accent, #B88E9B);
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 850px) {
+    .settings-business-day {
+        grid-template-columns: 100px 1fr;
+    }
+
+    .settings-business-day .settings-schedule-fields {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 560px) {
+    .settings-business-day {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .settings-business-day .settings-schedule-fields {
+        grid-column: auto;
+    }
+
+    .settings-operator-schedule-card {
+        padding: 14px;
+    }
+
+    .settings-operator-day-editor {
+        padding: 14px;
+    }
+
+    .settings-time-field input {
+        min-width: 95px;
+    }
+}

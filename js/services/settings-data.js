@@ -446,3 +446,152 @@ export async function deleteOperator(id) {
 
     return { success: true };
 }
+
+
+// ============================================
+// ORARI SETTIMANALI DEL CENTRO ESTETICO
+// ============================================
+
+// Carica gli orari di apertura del centro.
+export async function loadBusinessSchedules() {
+
+    const { data, error } = await supabase
+        .from("business_schedules")
+        .select("*")
+        .order("day_of_week");
+
+    if (error) {
+        console.error("Errore caricamento orari centro:", error);
+        return { success: false, error };
+    }
+
+    return {
+        success: true,
+        data: data.map(item => ({
+            id: item.id,
+            dayOfWeek: item.day_of_week,
+            isOpen: item.is_open,
+            openingTime: item.opening_time,
+            closingTime: item.closing_time,
+            afternoonOpeningTime: item.afternoon_opening_time,
+            afternoonClosingTime: item.afternoon_closing_time
+        }))
+    };
+}
+
+
+// Salva o aggiorna gli orari di un giorno del centro.
+export async function saveBusinessSchedule(schedule) {
+
+    const { data, error } = await supabase
+        .from("business_schedules")
+        .upsert({
+            day_of_week: schedule.dayOfWeek,
+            is_open: schedule.isOpen,
+            opening_time: schedule.isOpen
+                ? schedule.openingTime
+                : null,
+            closing_time: schedule.isOpen
+                ? schedule.closingTime
+                : null,
+            afternoon_opening_time: schedule.isOpen
+                ? schedule.afternoonOpeningTime
+                : null,
+            afternoon_closing_time: schedule.isOpen
+                ? schedule.afternoonClosingTime
+                : null
+        }, {
+            onConflict: "day_of_week"
+        })
+        .select()
+        .single();
+
+    if (error) {
+        console.error("Errore salvataggio orari centro:", error);
+        return { success: false, error };
+    }
+
+    return { success: true, data };
+}
+
+
+// ============================================
+// ORARI SETTIMANALI DELLE OPERATRICI
+// ============================================
+
+// Carica gli orari di una singola operatrice.
+export async function loadOperatorSchedules(operatorId) {
+
+    const { data, error } = await supabase
+        .from("operator_schedules")
+        .select("*")
+        .eq("operator_id", operatorId)
+        .order("day_of_week");
+
+    if (error) {
+        console.error("Errore caricamento orari operatrice:", error);
+        return { success: false, error };
+    }
+
+    return {
+        success: true,
+        data: data.map(item => ({
+            id: item.id,
+            operatorId: item.operator_id,
+            dayOfWeek: item.day_of_week,
+            isWorking: item.is_working,
+            morningStart: item.morning_start,
+            morningEnd: item.morning_end,
+            breakStart: item.break_start,
+            breakEnd: item.break_end,
+            afternoonStart: item.afternoon_start,
+            afternoonEnd: item.afternoon_end
+        }))
+    };
+}
+
+
+// Salva o aggiorna gli orari di un giorno dell'operatrice.
+
+export async function saveOperatorSchedule(operatorId, schedule) {
+
+    const { data, error } = await supabase
+        .from("operator_schedules")
+        .upsert({
+            operator_id: operatorId,
+            day_of_week: schedule.dayOfWeek,
+            is_working: schedule.isWorking,
+            morning_start: schedule.isWorking ? schedule.morningStart : null,
+            morning_end: schedule.isWorking ? schedule.morningEnd : null,
+            break_start: schedule.isWorking ? schedule.breakStart : null,
+            break_end: schedule.isWorking ? schedule.breakEnd : null,
+            afternoon_start: schedule.isWorking ? schedule.afternoonStart : null,
+            afternoon_end: schedule.isWorking ? schedule.afternoonEnd : null
+        }, {
+            onConflict: "operator_id,day_of_week"
+        })
+        .select()
+        .single();
+
+    if (error) {
+        console.error("Errore salvataggio orari operatrice:", error);
+        return { success: false, error };
+    }
+
+    return {
+        success: true,
+        data: {
+            id: data.id,
+            operatorId: data.operator_id,
+            dayOfWeek: data.day_of_week,
+            isWorking: data.is_working,
+            morningStart: data.morning_start,
+            morningEnd: data.morning_end,
+            breakStart: data.break_start,
+            breakEnd: data.break_end,
+            afternoonStart: data.afternoon_start,
+            afternoonEnd: data.afternoon_end
+        }
+    };
+}
+
