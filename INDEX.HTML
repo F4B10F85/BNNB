@@ -721,7 +721,7 @@
 
             </section>
 
-
+            
             <!-- =====================================
                 STATISTICHE
             ====================================== -->
@@ -731,8 +731,9 @@
                 <header class="topbar">
                     <div>
                         <h1>Statistiche</h1>
-                        <p>Analizza l'andamento degli appuntamenti del centro</p>
+                        <p>Analisi e andamento dell'attività</p>
                     </div>
+
                     <div class="topbar-right">
                         <div class="center-status">
                             <span class="status-dot"></span>
@@ -741,7 +742,30 @@
                     </div>
                 </header>
 
+                <!-- NAVIGAZIONE INTERNA -->
+
+                <nav class="statistics-navigation" aria-label="Sezioni statistiche">
+                    <button type="button" class="statistics-nav-button active" data-statistics-tab="overview">
+                        Panoramica
+                    </button>
+                    <button type="button" class="statistics-nav-button" data-statistics-tab="clients">
+                        Clienti
+                    </button>
+                    <button type="button" class="statistics-nav-button" data-statistics-tab="services">
+                        Servizi
+                    </button>
+                    <button type="button" class="statistics-nav-button" data-statistics-tab="operations">
+                        Operatività
+                    </button>
+                    <button type="button" class="statistics-nav-button" data-statistics-tab="economics">
+                        Economico
+                    </button>
+                </nav>
+
+                <!-- FILTRI CONDIVISI -->
+
                 <section class="statistics-filters" aria-label="Filtri statistiche">
+
                     <div class="statistics-filter-field">
                         <label for="statistics-period">Periodo</label>
                         <select id="statistics-period">
@@ -758,6 +782,7 @@
                             <label for="statistics-start-date">Dal</label>
                             <input type="date" id="statistics-start-date">
                         </div>
+
                         <div class="statistics-filter-field">
                             <label for="statistics-end-date">Al</label>
                             <input type="date" id="statistics-end-date">
@@ -777,69 +802,306 @@
                             <option value="all">Tutti i servizi</option>
                         </select>
                     </div>
+
                 </section>
 
-                <section class="statistics-kpis" aria-label="Riepilogo del periodo">
-                    <article class="statistics-kpi-card">
-                        <span class="statistics-kpi-label">Appuntamenti</span>
-                        <strong id="statistics-total-appointments">0</strong>
-                        <small>Nel periodo selezionato</small>
-                    </article>
-                    <article class="statistics-kpi-card">
-                        <span class="statistics-kpi-label">Ore prenotate</span>
-                        <strong id="statistics-booked-hours">0</strong>
-                        <small>Durata complessiva</small>
-                    </article>
-                    <article class="statistics-kpi-card">
-                        <span class="statistics-kpi-label">Clienti distinte</span>
-                        <strong id="statistics-unique-clients">0</strong>
-                        <small>Con almeno un appuntamento</small>
-                    </article>
-                    <article class="statistics-kpi-card">
-                        <span class="statistics-kpi-label">Clienti ricorrenti</span>
-                        <strong id="statistics-returning-clients">0</strong>
-                        <small>Con più appuntamenti nel periodo</small>
-                    </article>
-                </section>
+                <!-- =====================================
+                    PANORAMICA
+                ====================================== -->
 
-                <section class="statistics-chart-grid">
-                    <article class="statistics-panel statistics-panel-wide">
+                <div class="statistics-tab-content active" data-statistics-content="overview">
+
+                    <div class="statistics-section-intro">
+                        <div>
+                            <span class="statistics-eyebrow">QUADRO GENERALE</span>
+                            <h2>Panoramica dell'attività</h2>
+                            <p>Una lettura immediata dei principali indicatori del centro.</p>
+                        </div>
+                    </div>
+
+                    <!-- INDICATORI PRINCIPALI -->
+
+                    <section class="statistics-kpis" aria-label="Indicatori principali">
+
+                        <article class="statistics-kpi-card">
+                            <span class="statistics-kpi-label">Appuntamenti</span>
+                            <strong id="statistics-total-appointments">0</strong>
+                            <small>Nel periodo selezionato</small>
+                        </article>
+
+                        <article class="statistics-kpi-card">
+                            <span class="statistics-kpi-label">Ore prenotate</span>
+                            <strong id="statistics-booked-hours">0</strong>
+                            <small>Durata complessiva</small>
+                        </article>
+
+                        <article class="statistics-kpi-card">
+                            <span class="statistics-kpi-label">Clienti distinte</span>
+                            <strong id="statistics-unique-clients">0</strong>
+                            <small>Con almeno un appuntamento</small>
+                        </article>
+
+                        <article class="statistics-kpi-card">
+                            <span class="statistics-kpi-label">Clienti ricorrenti</span>
+                            <strong id="statistics-returning-clients">0</strong>
+                            <small>Con più appuntamenti nel periodo</small>
+                        </article>
+
+                    </section>
+
+                    <!-- ANDAMENTO TEMPORALE -->
+
+                    <section class="statistics-panel statistics-trend-panel">
+
                         <div class="statistics-panel-heading">
                             <div>
-                                <h2>Appuntamenti per giorno</h2>
-                                <p>Distribuzione settimanale nel periodo selezionato</p>
+                                <span class="statistics-eyebrow">ANDAMENTO</span>
+                                <h3>Attività nel tempo</h3>
+                                <p>Evoluzione degli appuntamenti nel periodo selezionato.</p>
                             </div>
                         </div>
-                        <div class="statistics-week-chart" id="statistics-week-chart"></div>
-                    </article>
 
-                    <article class="statistics-panel">
-                        <div class="statistics-panel-heading">
-                            <div>
-                                <h2>Servizi più richiesti</h2>
-                                <p>Numero di appuntamenti per servizio</p>
+                        <div class="statistics-trend-chart" id="statistics-trend-chart">
+                            <div class="statistics-placeholder">
+                                Il grafico temporale verrà popolato con i dati degli appuntamenti.
                             </div>
                         </div>
-                        <div class="statistics-ranking" id="statistics-services-chart"></div>
-                    </article>
 
-                    <article class="statistics-panel">
-                        <div class="statistics-panel-heading">
-                            <div>
-                                <h2>Appuntamenti per operatrice</h2>
-                                <p>Distribuzione del carico di lavoro</p>
+                    </section>
+
+                    <!-- DISTRIBUZIONE E CLASSIFICHE -->
+
+                    <section class="statistics-overview-grid">
+
+                        <article class="statistics-panel statistics-distribution-panel">
+                            <div class="statistics-panel-heading">
+                                <div>
+                                    <span class="statistics-eyebrow">DISTRIBUZIONE</span>
+                                    <h3>Appuntamenti per giorno</h3>
+                                    <p>Quali giorni della settimana concentrano più attività.</p>
+                                </div>
                             </div>
-                        </div>
-                        <div class="statistics-ranking" id="statistics-operators-chart"></div>
-                    </article>
-                </section>
 
-                <p class="statistics-data-note">
-                    Le statistiche si basano sugli appuntamenti presenti nel gestionale e sulle durate registrate.
-                    Gli incassi e gli stati di completamento non sono ancora inclusi.
-                </p>
+                            <div class="statistics-week-chart" id="statistics-week-chart"></div>
+                        </article>
+
+                        <article class="statistics-panel">
+                            <div class="statistics-panel-heading">
+                                <div>
+                                    <span class="statistics-eyebrow">PRESTAZIONI</span>
+                                    <h3>Servizi più richiesti</h3>
+                                    <p>Classifica per numero di appuntamenti.</p>
+                                </div>
+                            </div>
+
+                            <div class="statistics-ranking" id="statistics-services-chart"></div>
+                        </article>
+
+                        <article class="statistics-panel">
+                            <div class="statistics-panel-heading">
+                                <div>
+                                    <span class="statistics-eyebrow">TEAM</span>
+                                    <h3>Attività per operatrice</h3>
+                                    <p>Distribuzione degli appuntamenti.</p>
+                                </div>
+                            </div>
+
+                            <div class="statistics-ranking" id="statistics-operators-chart"></div>
+                        </article>
+
+                    </section>
+
+                </div>
+
+                <!-- =====================================
+                    CLIENTI
+                ====================================== -->
+
+                <div class="statistics-tab-content" data-statistics-content="clients" hidden>
+
+                    <div class="statistics-section-intro">
+                        <div>
+                            <span class="statistics-eyebrow">CUSTOMER ANALYTICS</span>
+                            <h3>Analisi della clientela</h3>
+                            <p>Acquisizione, frequenza e fidelizzazione delle clienti.</p>
+                        </div>
+                    </div>
+
+                    <section class="statistics-detail-grid">
+
+                        <article class="statistics-panel">
+                            <div class="statistics-panel-heading">
+                                <div>
+                                    <h3>Nuove e abituali</h3>
+                                    <p>Distribuzione della clientela.</p>
+                                </div>
+                            </div>
+                            <div class="statistics-analysis-chart" id="statistics-client-types"></div>
+                        </article>
+
+                        <article class="statistics-panel">
+                            <div class="statistics-panel-heading">
+                                <div>
+                                    <h3>Frequenza di ritorno</h3>
+                                    <p>Numero di appuntamenti per cliente.</p>
+                                </div>
+                            </div>
+                            <div class="statistics-analysis-chart" id="statistics-client-frequency"></div>
+                        </article>
+
+                    </section>
+
+                </div>
+
+                <!-- =====================================
+                    SERVIZI
+                ====================================== -->
+
+                <div class="statistics-tab-content" data-statistics-content="services" hidden>
+
+                    <div class="statistics-section-intro">
+                        <div>
+                            <span class="statistics-eyebrow">SERVICE ANALYTICS</span>
+                            <h2>Analisi dei servizi</h2>
+                            <p>Richiesta, valore economico e andamento delle prestazioni.</p>
+                        </div>
+                    </div>
+
+                    <section class="statistics-detail-grid">
+
+                        <article class="statistics-panel">
+                            <div class="statistics-panel-heading">
+                                <div>
+                                    <h3>Servizi più richiesti</h3>
+                                    <p>Classifica per numero di appuntamenti.</p>
+                                </div>
+                            </div>
+                            <div class="statistics-analysis-chart" id="statistics-service-demand"></div>
+                        </article>
+
+                        <article class="statistics-panel">
+                            <div class="statistics-panel-heading">
+                                <div>
+                                    <h3>Valore per servizio</h3>
+                                    <p>Valore registrato negli appuntamenti.</p>
+                                </div>
+                            </div>
+                            <div class="statistics-analysis-chart" id="statistics-service-value"></div>
+                        </article>
+
+                    </section>
+
+                </div>
+
+                <!-- =====================================
+                    OPERATIVITÀ
+                ====================================== -->
+
+                <div class="statistics-tab-content" data-statistics-content="operations" hidden>
+
+                    <div class="statistics-section-intro">
+                        <div>
+                            <span class="statistics-eyebrow">OPERATIONS ANALYTICS</span>
+                            <h2>Analisi operativa</h2>
+                            <p>Utilizzo del tempo, distribuzione degli appuntamenti e carico di lavoro.</p>
+                        </div>
+                    </div>
+
+                    <section class="statistics-detail-grid">
+
+                        <article class="statistics-panel">
+                            <div class="statistics-panel-heading">
+                                <div>
+                                    <h3>Distribuzione oraria</h3>
+                                    <p>Fasce orarie con maggiore concentrazione di appuntamenti.</p>
+                                </div>
+                            </div>
+                            <div class="statistics-analysis-chart" id="statistics-hour-distribution"></div>
+                        </article>
+
+                        <article class="statistics-panel">
+                            <div class="statistics-panel-heading">
+                                <div>
+                                    <h3>Carico di lavoro</h3>
+                                    <p>Confronto tra operatrici.</p>
+                                </div>
+                            </div>
+                            <div class="statistics-analysis-chart" id="statistics-operator-workload"></div>
+                        </article>
+
+                    </section>
+
+                </div>
+
+                <!-- =====================================
+                    ECONOMICO
+                ====================================== -->
+
+                <div class="statistics-tab-content" data-statistics-content="economics" hidden>
+
+                    <div class="statistics-section-intro">
+                        <div>
+                            <span class="statistics-eyebrow">ECONOMIC ANALYTICS</span>
+                            <h2>Analisi economica</h2>
+                            <p>Valore degli appuntamenti e prezzi effettivamente registrati.</p>
+                        </div>
+                    </div>
+
+                    <section class="statistics-economic-kpis">
+
+                        <article class="statistics-kpi-card">
+                            <span class="statistics-kpi-label">Valore appuntamenti</span>
+                            <strong id="statistics-economic-total">—</strong>
+                            <small>Somma dei prezzi registrati</small>
+                        </article>
+
+                        <article class="statistics-kpi-card">
+                            <span class="statistics-kpi-label">Prezzo medio</span>
+                            <strong id="statistics-economic-average">—</strong>
+                            <small>Solo appuntamenti con prezzo</small>
+                        </article>
+
+                        <article class="statistics-kpi-card">
+                            <span class="statistics-kpi-label">Prezzi registrati</span>
+                            <strong id="statistics-economic-count">—</strong>
+                            <small>Appuntamenti con prezzo disponibile</small>
+                        </article>
+
+                    </section>
+
+                    <section class="statistics-detail-grid">
+
+                        <article class="statistics-panel">
+                            <div class="statistics-panel-heading">
+                                <div>
+                                    <h3>Andamento del valore</h3>
+                                    <p>Valore degli appuntamenti nel tempo.</p>
+                                </div>
+                            </div>
+                            <div class="statistics-analysis-chart" id="statistics-economic-trend"></div>
+                        </article>
+
+                        <article class="statistics-panel">
+                            <div class="statistics-panel-heading">
+                                <div>
+                                    <h3>Valore per operatrice</h3>
+                                    <p>Distribuzione del valore registrato.</p>
+                                </div>
+                            </div>
+                            <div class="statistics-analysis-chart" id="statistics-economic-operators"></div>
+                        </article>
+
+                    </section>
+
+                    <p class="statistics-data-note">
+                        Il valore degli appuntamenti non equivale agli incassi effettivi.
+                        Per calcolare gli incassi sarà necessario registrare i pagamenti.
+                    </p>
+
+                </div>
 
             </section>
+
 
 
             <!-- =====================================
