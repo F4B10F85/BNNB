@@ -133,6 +133,15 @@ export async function loginClient(email, password, phone = "") {
     };
 }
 
+// --------------------------------------------------
+// VERIFICA E COLLEGAMENTO ACCOUNT
+// --------------------------------------------------
+
+export async function ensureCurrentClientLinked(user) {
+    const phone = user?.user_metadata?.phone || "";
+
+    return await ensureClientLinked(user, phone);
+}
 
 // --------------------------------------------------
 // COLLEGAMENTO ACCOUNT - ANAGRAFICA CLIENTI

@@ -2,6 +2,7 @@
 import {
     registerClient,
     loginClient,
+    ensureCurrentClientLinked,
     getCurrentSession,
     onAuthStateChange,
     logoutClient,
@@ -138,9 +139,16 @@ async function initializeApp() {
         }
 
         if (result.session?.user) {
+            const linkResult = await ensureCurrentClientLinked(
+                result.session.user
+            );
+
+            if (!linkResult.success) {
+                throw new Error(linkResult.message);
+            }
+
             await loadClientProfile(result.session.user);
             await openAccount();
-  
         } else {
             showScreen("home-screen");
         }
@@ -163,6 +171,13 @@ function showAuthView(viewName) {
         );
     });
 }
+
+// Navigazione tra le schermate di autenticazione
+$$("[data-auth-view]").forEach(button => {
+    button.addEventListener("click", () => {
+        showAuthView(button.dataset.authView);
+    });
+});
 
 $("#start-booking")?.addEventListener("click", () => {
     showScreen("auth-screen");
