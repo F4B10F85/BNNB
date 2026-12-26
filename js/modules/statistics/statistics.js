@@ -472,7 +472,14 @@ function renderRanking(
     }).join("");
 }
 
-function renderPieChart(container, rows, emptyMessage, valueFormatter = value => String(value)) {
+    
+function renderPieChart(
+    container,
+    rows,
+    emptyMessage,
+    valueFormatter = value => String(value),
+    compactLegend = false
+) {
     if (!container) return;
 
     if (!rows.length) {
@@ -558,6 +565,7 @@ function renderPieChart(container, rows, emptyMessage, valueFormatter = value =>
                     <div style="
                         display: flex;
                         align-items: center;
+                        justify-content: flex-start;
                         gap: 9px;
                         font-size: 12px;
                     ">
@@ -570,7 +578,7 @@ function renderPieChart(container, rows, emptyMessage, valueFormatter = value =>
                         "></span>
 
                         <span style="
-                            flex: 1;
+                            flex: ${compactLegend ? "0 1 auto" : "1"};
                             color: #806b79;
                         " title="${escapeHtml(item.label)}">
                             ${escapeHtml(item.label)}
@@ -588,6 +596,7 @@ function renderPieChart(container, rows, emptyMessage, valueFormatter = value =>
         </div>
     `;
 }
+
 
 
 // --------------------------------------------
@@ -985,14 +994,18 @@ function renderOverviewRankings(appointments) {
     renderPieChart(
         servicesChart,
         serviceRows,
-        "Nessun servizio registrato nel periodo."
+        "Nessun servizio registrato nel periodo.",
+        value => String(value),
+        true
     );
 
     // PANORAMICA - TEAM
     renderPieChart(
         operatorsChart,
         operatorRows,
-        "Nessun appuntamento nel periodo."
+        "Nessun appuntamento nel periodo.",
+        value => String(value),
+        true
     );
 }
 
@@ -1002,7 +1015,7 @@ function renderOverviewRankings(appointments) {
 // SEZIONE CLIENTI
 // --------------------------------------------
 
-
+/*
 function renderClientStatistics(appointments) {
     if (!clientTypesChart && !clientFrequencyChart) return;
 
@@ -1115,7 +1128,7 @@ function renderClientStatistics(appointments) {
         "Non ci sono frequenze da analizzare."
     );
 }
-
+*/
 
 
 // --------------------------------------------
@@ -1156,7 +1169,9 @@ function renderServiceStatistics(appointments) {
         [...demand]
             .map(([label, count]) => ({ label, count }))
             .sort((a, b) => b.count - a.count),
-        "Nessun servizio richiesto nel periodo."
+        "Nessun servizio richiesto nel periodo.",
+        value => String(value),
+        true
     );
 
     const serviceValues = [...values]
@@ -1171,7 +1186,8 @@ function renderServiceStatistics(appointments) {
         serviceValueChart,
         serviceValues,
         "Non sono disponibili prezzi per i servizi selezionati.",
-        formatCurrency
+        formatCurrency,
+        true
     );
 }
 
@@ -1206,57 +1222,178 @@ function getAppointmentStartHour(appointment) {
     return hour;
 }
 
-function renderOperationsStatistics(appointments) {
-    const hours = new Map();
 
-    let appointmentsWithTime = 0;
+function renderOperationsStatistics(appointments) {
+
+    // ========================================
+    // GRAFICO 1: DISTRIBUZIONE ORARIA
+    // ========================================
+
+    const openingHours = new Set();
+
+    // Recupera gli orari di apertura configurati
+    // per tutti i giorni della settimana.
+    for (let day = 0; day <= 6; day++) {
+
+        const schedule = settingsApi?.getBusinessSchedule(day);
+
+        if (!schedule || !schedule.isOpen) continue;
+
+        const timeRanges = [
+            [schedule.openingTime, schedule.closingTime],
+            [
+                schedule.afternoonOpeningTime,
+                schedule.afternoonClosingTime
+            ]
+        ];
+
+        timeRanges.forEach(([start, end]) => {
+
+            if (!start || !end) return;
+
+            const startHour = Number(start.split(":")[0]);
+            const endHour = Number(end.split(":")[0]);
+
+            for (let hour = startHour; hour < endHour; hour++) {
+                openingHours.add(hour);
+            }
+        });
+    }
+
+    // Conta gli appuntamenti per ora di inizio.
+    const hourCounts = new Map();
 
     appointments.forEach(appointment => {
+
         const hour = getAppointmentStartHour(appointment);
 
         if (hour === null) return;
 
-        appointmentsWithTime++;
-
-        hours.set(
+        hourCounts.set(
             hour,
-            (hours.get(hour) || 0) + 1
+            (hourCounts.get(hour) || 0) + 1
         );
     });
 
-    if (appointmentsWithTime === 0) {
+    // Mantiene visibili anche le fasce senza appuntamenti.
+    const hourRows = [...openingHours]
+        .sort((a, b) => a - b)
+        .map(hour => ({
+            hour,
+            count: hourCounts.get(hour) || 0
+        }));
+
+    if (!hourRows.length) {
+
         showEmpty(
             hourDistributionChart,
-            "Gli orari di inizio non sono disponibili nei dati degli appuntamenti."
+            "Non sono disponibili orari di apertura configurati."
         );
+
     } else {
-        renderRanking(
-            hourDistributionChart,
-            [...hours]
-                .map(([hour, count]) => ({
-                    label: `${String(hour).padStart(2, "0")}:00`,
-                    count
-                }))
-                .sort((a, b) => a.label.localeCompare(b.label)),
-            "Nessun dato sugli orari."
+
+        const max = Math.max(
+            1,
+            ...hourRows.map(item => item.count)
         );
+
+        hourDistributionChart.innerHTML = `
+            <div style="
+                width: 100%;
+                overflow-x: auto;
+                padding: 16px 8px;
+            ">
+                <div style="
+                    display: grid;
+                    grid-template-columns: repeat(${hourRows.length}, minmax(48px, 1fr));
+                    gap: 8px;
+                    align-items: end;
+                    min-width: ${Math.max(500, hourRows.length * 56)}px;
+                    height: 230px;
+                ">
+                    ${hourRows.map(item => {
+
+                        const height = item.count === 0
+                            ? 2
+                            : Math.max(5, (item.count / max) * 100);
+
+                        return `
+                            <div style="
+                                display: flex;
+                                flex-direction: column;
+                                align-items: center;
+                                height: 100%;
+                                min-width: 0;
+                            ">
+
+                                <strong style="
+                                    height: 20px;
+                                    min-height: 20px;
+                                    font-size: 11px;
+                                    color: #806b79;
+                                ">
+                                    ${item.count}
+                                </strong>
+
+                                <div style="
+                                    flex: 1;
+                                    width: 100%;
+                                    display: flex;
+                                    align-items: end;
+                                    justify-content: center;
+                                    background: rgba(201, 170, 187, 0.13);
+                                    border-radius: 6px 6px 0 0;
+                                ">
+                                    <span style="
+                                        display: block;
+                                        width: 65%;
+                                        height: ${height}%;
+                                        min-height: 2px;
+                                        background: #c9aabb;
+                                        border-radius: 6px 6px 0 0;
+                                    "></span>
+                                </div>
+
+                                <small style="
+                                    height: 22px;
+                                    display: flex;
+                                    align-items: center;
+                                    font-size: 10px;
+                                    color: #806b79;
+                                    white-space: nowrap;
+                                ">
+                                    ${String(item.hour).padStart(2, "0")}:00
+                                </small>
+
+                            </div>
+                        `;
+                    }).join("")}
+                </div>
+            </div>
+        `;
     }
+
+
+    // ========================================
+    // GRAFICO 2: CARICO DI LAVORO
+    // ========================================
 
     const operators = new Map();
 
     appointments.forEach(appointment => {
+
         const name = getOperatorName(appointment.operator);
 
         if (!operators.has(name)) {
             operators.set(name, {
-                count: 0,
-                minutes: 0
+                minutes: 0,
+                appointments: 0
             });
         }
 
         const item = operators.get(name);
 
-        item.count++;
+        item.appointments++;
         item.minutes += getAppointmentMinutes(appointment);
     });
 
@@ -1264,24 +1401,38 @@ function renderOperationsStatistics(appointments) {
         .map(([label, item]) => ({
             label,
             count: item.minutes / 60,
-            appointments: item.count
+            appointments: item.appointments
         }))
         .sort((a, b) => b.count - a.count);
 
-    renderRanking(
+    renderPieChart(
         operatorWorkloadChart,
         rows,
         "Nessun carico di lavoro da analizzare.",
-        value => `${formatNumber(value, 1)} h`
+        value => {
+            const totalMinutes = Math.round(value * 60);
+            const hours = Math.floor(totalMinutes / 60);
+            const minutes = totalMinutes % 60;
+
+            return `${hours} ore ${minutes} minuti`;
+        },
+        true
     );
 }
+
 
 
 // --------------------------------------------
 // SEZIONE ECONOMICA
 // --------------------------------------------
 
+
 function renderEconomicStatistics(appointments) {
+
+    // ========================================
+    // KPI ECONOMICI
+    // ========================================
+
     const pricedAppointments = appointments.filter(
         appointment => getAppointmentPrice(appointment) !== null
     );
@@ -1313,6 +1464,11 @@ function renderEconomicStatistics(appointments) {
         formatNumber(count)
     );
 
+
+    // ========================================
+    // NESSUN DATO ECONOMICO
+    // ========================================
+
     if (count === 0) {
         showEmpty(
             economicTrendChart,
@@ -1327,28 +1483,171 @@ function renderEconomicStatistics(appointments) {
         return;
     }
 
-    const buckets = getTrendBuckets(pricedAppointments);
 
-    if (!buckets.length) {
+    // ========================================
+    // GRAFICO 1: ANDAMENTO DEL VALORE
+    // Distribuzione per ora di apertura
+    // ========================================
+
+    const openingHours = new Set();
+
+    // Recupera tutte le ore di apertura
+    // configurate per i giorni della settimana.
+    for (let day = 0; day <= 6; day++) {
+
+        const schedule = settingsApi?.getBusinessSchedule(day);
+
+        if (!schedule || !schedule.isOpen) continue;
+
+        const timeRanges = [
+            [schedule.openingTime, schedule.closingTime],
+            [
+                schedule.afternoonOpeningTime,
+                schedule.afternoonClosingTime
+            ]
+        ];
+
+        timeRanges.forEach(([start, end]) => {
+
+            if (!start || !end) return;
+
+            const startHour = Number(start.split(":")[0]);
+            const endHour = Number(end.split(":")[0]);
+
+            for (let hour = startHour; hour < endHour; hour++) {
+                openingHours.add(hour);
+            }
+        });
+    }
+
+    // Somma il valore degli appuntamenti
+    // in base alla rispettiva ora di inizio.
+    const hourValues = new Map();
+
+    pricedAppointments.forEach(appointment => {
+
+        const hour = getAppointmentStartHour(appointment);
+
+        if (hour === null) return;
+
+        const price = getAppointmentPrice(appointment);
+
+        hourValues.set(
+            hour,
+            (hourValues.get(hour) || 0) + price
+        );
+    });
+
+    // Mantiene visibili anche le ore senza appuntamenti.
+    const hourRows = [...openingHours]
+        .sort((a, b) => a - b)
+        .map(hour => ({
+            hour,
+            value: hourValues.get(hour) || 0
+        }));
+
+    if (!hourRows.length) {
+
         showEmpty(
             economicTrendChart,
-            "Non ci sono dati economici da visualizzare."
+            "Non sono disponibili orari di apertura configurati."
         );
+
     } else {
-        renderRanking(
-            economicTrendChart,
-            buckets.map(item => ({
-                label: item.label,
-                count: item.value
-            })),
-            "Nessun dato economico.",
-            formatCurrency
+
+        const max = Math.max(
+            1,
+            ...hourRows.map(item => item.value)
         );
+
+        economicTrendChart.innerHTML = `
+            <div style="
+                width: 100%;
+                overflow-x: auto;
+                padding: 16px 8px;
+            ">
+                <div style="
+                    display: grid;
+                    grid-template-columns: repeat(${hourRows.length}, minmax(48px, 1fr));
+                    gap: 8px;
+                    align-items: end;
+                    min-width: ${Math.max(500, hourRows.length * 56)}px;
+                    height: 230px;
+                ">
+                    ${hourRows.map(item => {
+
+                        const height = item.value === 0
+                            ? 2
+                            : Math.max(5, (item.value / max) * 100);
+
+                        return `
+                            <div style="
+                                display: flex;
+                                flex-direction: column;
+                                align-items: center;
+                                height: 100%;
+                                min-width: 0;
+                            ">
+
+                                <strong style="
+                                    height: 20px;
+                                    min-height: 20px;
+                                    font-size: 10px;
+                                    color: #806b79;
+                                    white-space: nowrap;
+                                ">
+                                    ${item.value > 0
+                                        ? formatCurrency(item.value)
+                                        : ""}
+                                </strong>
+
+                                <div style="
+                                    flex: 1;
+                                    width: 100%;
+                                    display: flex;
+                                    align-items: end;
+                                    justify-content: center;
+                                    background: rgba(201, 170, 187, 0.13);
+                                    border-radius: 6px 6px 0 0;
+                                ">
+                                    <span style="
+                                        display: block;
+                                        width: 65%;
+                                        height: ${height}%;
+                                        min-height: 2px;
+                                        background: #c9aabb;
+                                        border-radius: 6px 6px 0 0;
+                                    "></span>
+                                </div>
+
+                                <small style="
+                                    height: 22px;
+                                    display: flex;
+                                    align-items: center;
+                                    font-size: 10px;
+                                    color: #806b79;
+                                    white-space: nowrap;
+                                ">
+                                    ${String(item.hour).padStart(2, "0")}:00
+                                </small>
+
+                            </div>
+                        `;
+                    }).join("")}
+                </div>
+            </div>
+        `;
     }
+
+
+    // ========================================
+    // GRAFICO 2: VALORE PER OPERATRICE
+    // ========================================
 
     const operators = new Map();
 
     pricedAppointments.forEach(appointment => {
+
         const name = getOperatorName(appointment.operator);
         const price = getAppointmentPrice(appointment);
 
@@ -1358,15 +1657,22 @@ function renderEconomicStatistics(appointments) {
         );
     });
 
-    renderRanking(
+    const operatorRows = [...operators]
+        .map(([label, count]) => ({
+            label,
+            count
+        }))
+        .sort((a, b) => b.count - a.count);
+
+    renderPieChart(
         economicOperatorsChart,
-        [...operators]
-            .map(([label, count]) => ({ label, count }))
-            .sort((a, b) => b.count - a.count),
+        operatorRows,
         "Nessun dato economico per operatrice.",
-        formatCurrency
+        formatCurrency,
+        true
     );
 }
+
 
 
 // --------------------------------------------
@@ -1468,8 +1774,10 @@ function render() {
     renderOverviewRankings(appointments);
     renderTrendChart(appointments);
 
+    /*
     // Clienti
     renderClientStatistics(appointments);
+    */
 
     // Servizi
     renderServiceStatistics(appointments);
