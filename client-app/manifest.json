@@ -1,0 +1,24 @@
+{
+    "name": "BN - Nail & Beauty",
+    "short_name": "BN Nail & Beauty",
+    "description": "Prenota il tuo appuntamento da BN - Nail & Beauty.",
+    "start_url": "./index.html",
+    "scope": "./",
+    "display": "standalone",
+    "background_color": "#f8f2ef",
+    "theme_color": "#f8f2ef",
+    "icons": [
+        {
+            "src": "IMAGES/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "IMAGES/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        }
+    ]
+}

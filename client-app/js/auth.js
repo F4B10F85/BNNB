@@ -66,6 +66,20 @@ export async function registerClient({
         };
     }
 
+    // Supabase può restituire un utente senza identità
+    // quando l'indirizzo email è già registrato.
+    // In questo caso non è stata creata una nuova utenza.
+    if (
+        data.user &&
+        Array.isArray(data.user.identities) &&
+        data.user.identities.length === 0
+    ) {
+        return {
+            success: false,
+            message: "Questo indirizzo email è già associato a un account. Accedi utilizzando la tua password oppure seleziona 'Password dimenticata?' per recuperarla."
+        };
+    }
+
     // Se Supabase restituisce subito una sessione,
     // significa che l'email è già stata verificata
     // oppure che la conferma non è richiesta.
