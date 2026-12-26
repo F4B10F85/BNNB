@@ -1,0 +1,84 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BN - Test prenotazione cliente</title>
+</head>
+<body>
+    <h2>Test prenotazione cliente</h2>
+
+    <p>Email</p>
+    <input
+        type="email"
+        id="email"
+        value="foxeya6584@nspremium.com"
+    >
+
+    <p>Password</p>
+    <input type="password" id="password">
+
+    <br><br>
+
+    <button id="book-button">Prenota Ricostruzione</button>
+
+    <pre id="result"></pre>
+
+    <script type="module">
+        import { createClient } from
+            "https://esm.sh/@supabase/supabase-js@2";
+
+        const supabase = createClient(
+            "https://mgjfsiyfcdrwcvncvnyd.supabase.co",
+            "sb_publishable_KW7Aq7yb49jfLH5la2tAiQ_Xgc0WCBq",
+            {
+                auth: {
+                    storageKey: "bn-client-test-auth",
+                    persistSession: true,
+                    autoRefreshToken: true
+                }
+            }
+        );
+
+        document.getElementById("book-button")
+            .addEventListener("click", async () => {
+
+                const result = document.getElementById("result");
+                result.textContent = "Prenotazione in corso...";
+
+                try {
+                    // Login cliente
+                    const { error: loginError } =
+                        await supabase.auth.signInWithPassword({
+                            email: document.getElementById("email").value.trim(),
+                            password: document.getElementById("password").value
+                        });
+
+                    if (loginError) throw loginError;
+
+                    // Prenotazione Ricostruzione
+                    const { data: appointmentId, error: bookingError } =
+                        await supabase.rpc("book_appointment", {
+                            p_service_id: "36c13e9a-62b4-4b69-b825-cafc430835a6",
+                            p_appointment_date: "2026-12-29",
+                            p_start_time: "12:30",
+                            p_notes: "Test riutilizzo fascia annullata"
+                        });
+
+                    if (bookingError) throw bookingError;
+
+                    result.textContent =
+                        "PRENOTAZIONE CREATA!\n\n" +
+                        "ID appuntamento: " + appointmentId;
+
+                } catch (error) {
+                    result.textContent =
+                        "ERRORE:\n" + error.message;
+
+                    console.error(error);
+                }
+            });
+    </script>
+</body>
+</html>

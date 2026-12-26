@@ -287,6 +287,11 @@ function getFilteredAppointments() {
 
     return state.appointments.filter(appointment => {
 
+        // Gli appuntamenti annullati non vengono mostrati nel calendario.
+        if (appointment.status === "cancelled") {
+            return false;
+        }
+
         if (state.operatorFilter === "all") {
             return true;
         }
@@ -1285,25 +1290,23 @@ async function deleteAppointment() {
     }
 
     const confirmed = confirm(
-        `Vuoi eliminare definitivamente l'appuntamento di ${appointment.customer} del ${formatAppointmentDate(appointment.date)} alle ${appointment.time}?\n\nL'appuntamento verrà rimosso anche dallo storico della cliente.`
+        `Vuoi annullare l'appuntamento di ${appointment.customer} del ${formatAppointmentDate(appointment.date)} alle ${appointment.time}?\n\nL'appuntamento verrà contrassegnato come annullato, ma resterà conservato nello storico della cliente.`
     );
 
     if (!confirmed) {
         return;
     }
 
-    // Elimina prima l'appuntamento dal database.
+    // Annulla l'appuntamento nel database.
     const result = await deleteCalendarAppointment(viewingAppointmentId);
 
     if (!result.success) {
-        alert("Errore durante l'eliminazione dell'appuntamento. Riprova.");
+        alert("Errore durante l'annullamento dell'appuntamento. Riprova.");
         return;
     }
 
-    // Aggiorna lo stato locale soltanto dopo il successo su Supabase.
-    state.appointments = state.appointments.filter(
-        item => item.id !== viewingAppointmentId
-    );
+    // Aggiorna lo stato locale senza eliminare il record.
+    appointment.status = "cancelled";
 
     closeAppointmentDetails();
 

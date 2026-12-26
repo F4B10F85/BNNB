@@ -1,147 +1,939 @@
-const SERVICES = [
-  {id:"manicure",name:"Manicure",description:"Cura delle unghie e trattamento estetico delle mani.",duration:45},
-  {id:"semipermanente",name:"Semipermanente",description:"Colore brillante e risultato curato a lungo.",duration:60},
-  {id:"ricostruzione",name:"Ricostruzione unghie",description:"Allungamento e definizione della forma desiderata.",duration:120},
-  {id:"ritocco",name:"Ritocco gel",description:"Rinnovo e sistemazione della ricrescita.",duration:90},
-  {id:"pedicure",name:"Pedicure",description:"Trattamento estetico dedicato alla cura dei piedi.",duration:60},
-  {id:"mani-piedi",name:"Manicure + pedicure",description:"Un momento completo di cura per mani e piedi.",duration:105}
-];
 
-// Orari dimostrativi: la disponibilità reale sarà calcolata dal database condiviso.
-const OPERATORS = [
-  {id:"benedetta",name:"Benedetta",start:"09:00",end:"13:00",pmStart:"14:00",pmEnd:"18:00"},
-  {id:"sara",name:"Sara",start:"09:00",end:"12:30",pmStart:"13:30",pmEnd:"17:00"}
-];
-const state = {step:1,service:null,date:null,time:null,customer:null,confirmed:[]};
-const $ = id => document.getElementById(id);
-const pad = n => String(n).padStart(2,"0");
-const toMinutes = t => {const [h,m]=t.split(":").map(Number);return h*60+m};
-const fromMinutes = n => `${pad(Math.floor(n/60))}:${pad(n%60)}`;
-const dateKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-const DEMO_BOOKINGS = (() => {
-  const today = new Date(); today.setHours(0,0,0,0);
-  const day = offset => { const d = new Date(today); d.setDate(d.getDate()+offset); return dateKey(d); };
-  return [
-    {date:day(2),operator:"benedetta",start:toMinutes("10:00"),duration:60},
-    {date:day(2),operator:"sara",start:toMinutes("15:00"),duration:90},
-    {date:day(4),operator:"benedetta",start:toMinutes("09:30"),duration:90},
-    {date:day(6),operator:"sara",start:toMinutes("10:30"),duration:60}
-  ];
-})();
-const fmtDate = d => new Intl.DateTimeFormat("it-IT",{weekday:"long",day:"numeric",month:"long"}).format(d);
-const safe = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+import {
+    registerClient,
+    loginClient,
+    getCurrentSession,
+    onAuthStateChange,
+    logoutClient,
+    requestPasswordReset,
+    updateClientPassword
+} from "./auth.js";
 
-function showPage(page){
-  const isBooking = page === "booking";
-  $("home-screen").classList.toggle("active", !isBooking);
-  $("booking-screen").classList.toggle("active", isBooking);
-  $("booking-screen").setAttribute("aria-hidden", String(!isBooking));
-  window.scrollTo({top:0,behavior:"auto"});
+import { supabase } from "./supabase.js";
+
+// ======================================================
+// STATO PWA
+// ======================================================
+
+const state = {
+    user: null,
+    client: null,
+    services: [],
+    selectedService: null,
+    selectedDate: null,
+    selectedTime: null,
+    appointments: [],
+    currentAccountTab: "appointments"
+};
+
+const $ = (selector) => document.querySelector(selector);
+
+const $$ = (selector) => [...document.querySelectorAll(selector)];
+
+
+// ======================================================
+// FUNZIONI GENERALI
+// ======================================================
+
+function showScreen(screenId) {
+    ["home-screen", "auth-screen", "account-screen", "booking-screen"]
+        .forEach(id => {
+            const element = document.getElementById(id);
+            if (element) element.classList.toggle("active", id === screenId);
+        });
 }
-function showStep(step){
-  state.step=step;
-  document.querySelectorAll(".booking-step").forEach(el=>el.classList.toggle("active",Number(el.dataset.step)===step));
-  document.querySelectorAll("[data-step-indicator]").forEach(el=>el.classList.toggle("active",Number(el.dataset.stepIndicator)===Math.min(step,4)));
-  if(step===2) renderDates();
-  window.scrollTo({top:0,behavior:"smooth"});
+
+function showMessage(elementId, message, isError = false) {
+    const element = document.getElementById(elementId);
+    if (!element) return;
+
+    element.textContent = message;
+    element.classList.toggle("error", isError);
+    element.classList.toggle("success", !isError);
 }
-function renderServices(){
-  $("service-list").innerHTML=SERVICES.map(s=>`
-    <button type="button" class="service-option ${state.service?.id===s.id?"selected":""}" data-service="${s.id}">
-      <span class="duration">${s.duration} MIN</span><strong>${safe(s.name)}</strong><small>${safe(s.description)}</small>
-    </button>`).join("");
-  document.querySelectorAll("[data-service]").forEach(btn=>btn.addEventListener("click",()=>{
-    state.service=SERVICES.find(s=>s.id===btn.dataset.service);
-    state.date=null;state.time=null;renderServices();$("to-date").disabled=false;
-  }));
+
+function showToast(message) {
+    const toast = $("#toast");
+    if (!toast) return;
+
+    toast.textContent = message;
+    toast.classList.add("show");
+
+    setTimeout(() => toast.classList.remove("show"), 3000);
 }
-function daySlots(date,service){
-  const key=dateKey(date), slots=[];
-  OPERATORS.forEach(op=>{
-    [[op.start,op.end],[op.pmStart,op.pmEnd]].forEach(([start,end])=>{
-      for(let m=toMinutes(start);m+service.duration<=toMinutes(end);m+=30){
-        const finish=m+service.duration;
-        const conflict=DEMO_BOOKINGS.concat(state.confirmed).some(b=>b.date===key&&b.operator===op.id&&m< b.start+b.duration&&finish>b.start);
-        if(!conflict) slots.push({time:fromMinutes(m),operator:op.id,start:m});
-      }
+
+function formatDate(dateString) {
+    return new Date(`${dateString}T12:00:00`).toLocaleDateString(
+        "it-IT",
+        {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+        }
+    );
+}
+
+function formatTime(timeString) {
+    return String(timeString).slice(0, 5);
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[character]);
+}
+
+function getLocalDateString(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+}
+
+
+// ======================================================
+// AUTENTICAZIONE E ANAGRAFICA
+// ======================================================
+
+async function loadClientProfile(user) {
+    const { data, error } = await supabase
+        .from("clients")
+        .select("id, first_name, last_name, phone, email")
+        .eq("auth_user_id", user.id)
+        .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data) {
+        throw new Error(
+            "Non è stata trovata un'anagrafica cliente collegata all'account."
+        );
+    }
+
+    state.user = user;
+    state.client = data;
+
+    return data;
+}
+
+onAuthStateChange((event, session) => {
+    if (event === "PASSWORD_RECOVERY") {
+        showScreen("auth-screen");
+        showAuthView("new-password");
+    }
+});
+
+async function initializeApp() {
+    try {
+        const result = await getCurrentSession();
+
+        if (!result.success) {
+            throw new Error(result.message);
+        }
+
+        if (result.session?.user) {
+            await loadClientProfile(result.session.user);
+            await openAccount();
+  
+        } else {
+            showScreen("home-screen");
+        }
+    } catch (error) {
+        console.error("Inizializzazione PWA:", error);
+        showScreen("home-screen");
+    }
+}
+
+
+// ======================================================
+// NAVIGAZIONE AUTENTICAZIONE
+// ======================================================
+
+function showAuthView(viewName) {
+    $$("#auth-screen .auth-view").forEach(view => {
+        view.classList.toggle(
+            "active",
+            view.id === `${viewName}-view`
+        );
     });
-  });
-  const unique=new Map();
-  slots.sort((a,b)=>a.start-b.start);
-  slots.forEach(s=>{if(!unique.has(s.time))unique.set(s.time,s)});
-  return [...unique.values()];
 }
-function renderDates(){
-  const dates=[];
-  const now=new Date();now.setHours(0,0,0,0);
-  for(let i=1;i<=21;i++){const d=new Date(now);d.setDate(d.getDate()+i);if(d.getDay()!==0)dates.push(d);}
-  const available=dates.filter(d=>daySlots(d,state.service).length);
-  $("date-list").innerHTML=available.length?available.map(d=>`
-    <button class="date-option ${state.date&&dateKey(state.date)===dateKey(d)?"selected":""}" data-date="${dateKey(d)}">
-      <span class="day-name">${new Intl.DateTimeFormat("it-IT",{weekday:"short"}).format(d)}</span>
-      <span class="day-number">${d.getDate()}</span>
-      <span class="month-name">${new Intl.DateTimeFormat("it-IT",{month:"short"}).format(d)}</span>
-    </button>`).join(""):`<p class="empty-note">Non ci sono date disponibili nel periodo dimostrativo.</p>`;
-  document.querySelectorAll("[data-date]").forEach(btn=>btn.addEventListener("click",()=>{
-    state.date=new Date(`${btn.dataset.date}T12:00:00`);state.time=null;
-    renderDates();renderSlots();$("to-customer").disabled=true;
-  }));
-  if(state.date)renderSlots();
+
+$("#start-booking")?.addEventListener("click", () => {
+    showScreen("auth-screen");
+    showAuthView("login");
+});
+
+$("#auth-home")?.addEventListener("click", () => {
+    showScreen("home-screen");
+});
+
+$("#auth-back-home")?.addEventListener("click", () => {
+    showScreen("home-screen");
+});
+
+$("#show-register")?.addEventListener("click", () => {
+    showAuthView("register");
+});
+
+$("#show-recovery")?.addEventListener("click", () => {
+    showAuthView("recovery");
+});
+
+
+// ======================================================
+// REGISTRAZIONE
+// ======================================================
+
+$("#register-form")?.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const form = event.currentTarget;
+    const button = form.querySelector('[type="submit"]');
+
+    button.disabled = true;
+
+    const formData = new FormData(form);
+
+    try {
+        const result = await registerClient({
+            firstName: formData.get("firstName"),
+            lastName: formData.get("lastName"),
+            phone: formData.get("phone"),
+            email: formData.get("email"),
+            password: formData.get("password")
+        });
+
+        if (!result.success) {
+            throw new Error(result.message || "Registrazione non riuscita.");
+        }
+
+        if (result.requiresEmailConfirmation) {
+            showMessage(
+                "email-confirmation-message",
+                "Registrazione completata. Controlla la tua casella email e conferma l'indirizzo per attivare l'account."
+            );
+
+            showAuthView("email-confirmation");
+            return;
+        }
+
+        const sessionResult = await getCurrentSession();
+
+        if (sessionResult.success && sessionResult.session?.user) {
+            await loadClientProfile(sessionResult.session.user);
+            await openAccount();
+        } else {
+            showAuthView("login");
+            showMessage(
+                "login-message",
+                "Registrazione completata. Ora puoi accedere."
+            );
+        }
+
+    } catch (error) {
+        showMessage("register-message", error.message, true);
+    } finally {
+        button.disabled = false;
+    }
+});
+
+
+// ======================================================
+// LOGIN
+// ======================================================
+
+$("#login-form")?.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const form = event.currentTarget;
+    const button = form.querySelector('[type="submit"]');
+    const formData = new FormData(form);
+
+    button.disabled = true;
+
+    try {
+        const result = await loginClient(
+            formData.get("email"),
+            formData.get("password")
+        );
+
+        if (!result.success) {
+            throw new Error(result.message || "Accesso non riuscito.");
+        }
+
+        const sessionResult = await getCurrentSession();
+
+        if (!sessionResult.success || !sessionResult.session?.user) {
+            throw new Error("Sessione non disponibile. Riprova ad accedere.");
+        }
+
+        await loadClientProfile(sessionResult.session.user);
+        await openAccount();
+
+    } catch (error) {
+        showMessage("login-message", error.message, true);
+    } finally {
+        button.disabled = false;
+    }
+});
+
+
+// ======================================================
+// RECUPERO PASSWORD
+// ======================================================
+
+$("#recovery-form")?.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const formData = new FormData(event.currentTarget);
+    const email = formData.get("email");
+
+    try {
+        const result = await requestPasswordReset(email);
+
+        if (!result.success) {
+            throw new Error(result.message);
+        }
+
+        showMessage(
+            "recovery-message",
+            "Se l'indirizzo è registrato, riceverai un'email con le istruzioni per reimpostare la password."
+        );
+
+    } catch (error) {
+        showMessage("recovery-message", error.message, true);
+    }
+});
+
+
+// ======================================================
+// NUOVA PASSWORD
+// ======================================================
+
+$("#new-password-form")?.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const formData = new FormData(event.currentTarget);
+    const password = formData.get("password");
+
+    try {
+        const result = await updateClientPassword(password);
+
+        if (!result.success) {
+            throw new Error(result.message);
+        }
+
+        showMessage(
+            "new-password-message",
+            "Password aggiornata correttamente. Ora puoi accedere."
+        );
+
+        await logoutClient();
+
+        showScreen("auth-screen");
+        showAuthView("login");
+
+    } catch (error) {
+        showMessage("new-password-message", error.message, true);
+    }
+});
+
+
+// ======================================================
+// AREA PERSONALE
+// ======================================================
+
+async function openAccount() {
+    showScreen("account-screen");
+
+    if ($("#account-welcome")) {
+        $("#account-welcome").textContent =
+            `Benvenuta ${state.client.first_name}`;
+    }
+
+    await loadAppointments();
+    renderProfile();
+
+    showAccountTab("appointments");
 }
-function renderSlots(){
-  const slots=daySlots(state.date,state.service);
-  $("slot-list").innerHTML=slots.length?slots.map(s=>`
-    <button class="slot-option ${state.time===s.time?"selected":""}" data-time="${s.time}">${s.time}</button>`).join(""):`<p class="empty-note">Nessun orario disponibile per questa giornata.</p>`;
-  document.querySelectorAll("[data-time]").forEach(btn=>btn.addEventListener("click",()=>{
-    state.time=btn.dataset.time;renderSlots();$("to-customer").disabled=false;
-  }));
+
+function showAccountTab(tabName) {
+    state.currentAccountTab = tabName;
+
+    const panelIds = {
+        appointments: "appointments-panel",
+        booking: "account-booking-panel",
+        profile: "profile-panel"
+    };
+
+    $$(".account-panel").forEach(panel => {
+        panel.classList.toggle(
+            "active",
+            panel.id === panelIds[tabName]
+        );
+    });
+
+    $$("[data-account-tab]").forEach(button => {
+        const isActive = button.dataset.accountTab === tabName;
+
+        button.classList.toggle("active", isActive);
+        button.classList.toggle("button-dark", isActive);
+        button.classList.toggle("button-light", !isActive);
+    });
 }
-function summaryMarkup(){
-  const d=state.date;
-  return `<div class="summary-item"><small>TRATTAMENTO</small><strong>${safe(state.service.name)}</strong></div>
-  <div class="summary-item"><small>DURATA</small><strong>${state.service.duration} minuti</strong></div>
-  <div class="summary-item"><small>GIORNO</small><strong>${safe(fmtDate(d))}</strong></div>
-  <div class="summary-item"><small>ORARIO</small><strong>${safe(state.time)}</strong></div>
-  <div class="summary-item full"><small>CLIENTE</small><strong>${safe(state.customer.firstName)} ${safe(state.customer.lastName)} · ${safe(state.customer.phone)}</strong></div>`;
+
+$$("[data-account-tab]").forEach(button => {
+    button.addEventListener("click", () => {
+        showAccountTab(button.dataset.accountTab);
+    });
+});
+
+$("#account-home")?.addEventListener("click", () => {
+    showScreen("home-screen");
+});
+
+
+// ======================================================
+// PROFILO CLIENTE
+// ======================================================
+
+function renderProfile() {
+    const container = $("#profile-details");
+    if (!container || !state.client) return;
+
+    const client = state.client;
+
+    container.innerHTML = `
+        <div class="profile-detail">
+            <span>Nome</span>
+            <strong>${escapeHTML(client.first_name)}</strong>
+        </div>
+
+        <div class="profile-detail">
+            <span>Cognome</span>
+            <strong>${escapeHTML(client.last_name)}</strong>
+        </div>
+
+        <div class="profile-detail">
+            <span>Email</span>
+            <strong>${escapeHTML(client.email)}</strong>
+        </div>
+
+        <div class="profile-detail">
+            <span>Telefono</span>
+            <strong>${escapeHTML(client.phone)}</strong>
+        </div>
+    `;
 }
-function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2400)}
-$("start-booking").addEventListener("click",()=>{
-  showPage("booking");
-  showStep(state.step || 1);
+
+
+// ======================================================
+// APPUNTAMENTI CLIENTE
+// ======================================================
+
+async function loadAppointments() {
+    const container = $("#appointments-list");
+    if (!container) return;
+
+    container.innerHTML = "<p>Caricamento appuntamenti...</p>";
+
+    try {
+        const { data, error } = await supabase
+            .from("appointments")
+            .select(`
+                id,
+                appointment_date,
+                start_time,
+                duration,
+                status,
+                price,
+                service_id
+            `)
+            .order("appointment_date", { ascending: false })
+            .order("start_time", { ascending: false });
+
+        if (error) throw error;
+
+        const appointments = data || [];
+
+        const serviceIds = [
+            ...new Set(appointments.map(item => item.service_id))
+        ];
+
+        let servicesMap = {};
+
+        if (serviceIds.length) {
+            const { data: services, error: serviceError } = await supabase
+                .from("services")
+                .select("id, name")
+                .in("id", serviceIds);
+
+            if (serviceError) throw serviceError;
+
+            servicesMap = Object.fromEntries(
+                (services || []).map(service => [
+                    service.id,
+                    service.name
+                ])
+            );
+        }
+
+        state.appointments = appointments.map(item => ({
+            ...item,
+            service_name: servicesMap[item.service_id] || "Servizio"
+        }));
+
+        renderAppointments();
+
+    } catch (error) {
+        console.error("Caricamento appuntamenti:", error);
+        container.innerHTML =
+            "<p>Non è stato possibile caricare gli appuntamenti.</p>";
+    }
+}
+
+function renderAppointments() {
+    const container = $("#appointments-list");
+    if (!container) return;
+
+    if (!state.appointments.length) {
+        container.innerHTML =
+            "<p>Non hai ancora appuntamenti.</p>";
+        return;
+    }
+
+    container.innerHTML = state.appointments.map(appointment => {
+        const dateTime = new Date(
+            `${appointment.appointment_date}T${appointment.start_time}`
+        );
+
+        const canCancel =
+            appointment.status === "confirmed" &&
+            dateTime.getTime() - Date.now() >= 24 * 60 * 60 * 1000;
+
+        const statusLabels = {
+            confirmed: "Confermato",
+            completed: "Completato",
+            cancelled: "Annullato"
+        };
+
+        return `
+            <article class="appointment-card">
+                <div class="appointment-card-header">
+                    <strong>${escapeHTML(appointment.service_name)}</strong>
+                    <span class="appointment-status ${escapeHTML(appointment.status)}">
+                        ${statusLabels[appointment.status] || escapeHTML(appointment.status)}
+                    </span>
+                </div>
+
+                <p>${escapeHTML(formatDate(appointment.appointment_date))}</p>
+                <p>Ore ${escapeHTML(formatTime(appointment.start_time))}</p>
+
+              
+                ${canCancel
+                    ? `<button type="button"
+                        class="cancel-appointment"
+                        data-id="${escapeHTML(appointment.id)}">
+                        Annulla appuntamento
+                       </button>`
+                    : ""
+                }
+            </article>
+        `;
+    }).join("");
+
+    $$(".cancel-appointment").forEach(button => {
+        button.addEventListener("click", () => {
+            cancelAppointment(button.dataset.id);
+        });
+    });
+}
+
+async function cancelAppointment(appointmentId) {
+    if (!confirm("Vuoi davvero annullare questo appuntamento?")) return;
+
+    try {
+        const { error } = await supabase.rpc(
+            "cancel_my_appointment",
+            { p_appointment_id: appointmentId }
+        );
+
+        if (error) throw error;
+
+        showToast("Appuntamento annullato.");
+        await loadAppointments();
+
+    } catch (error) {
+        showToast(error.message || "Impossibile annullare l'appuntamento.");
+    }
+}
+
+
+// ======================================================
+// LOGOUT
+// ======================================================
+
+$("#logout-button")?.addEventListener("click", async () => {
+    try {
+        const result = await logoutClient();
+
+        if (!result.success) {
+            throw new Error(result.message);
+        }
+
+        state.user = null;
+        state.client = null;
+        state.appointments = [];
+
+        showScreen("home-screen");
+
+    } catch (error) {
+        showToast(error.message || "Errore durante l'uscita.");
+    }
 });
-$("back-home").addEventListener("click",()=>showPage("home"));
-$("booking-brand-home").addEventListener("click",event=>{
-  event.preventDefault();
-  showPage("home");
+
+
+// ======================================================
+// PRENOTAZIONE: CARICAMENTO SERVIZI
+// ======================================================
+
+async function loadServices() {
+    const container = $("#service-list");
+    if (!container) return;
+
+    container.innerHTML = "<p>Caricamento servizi...</p>";
+
+    const { data, error } = await supabase
+        .from("services")
+        .select("id, name, description, duration, price")
+        .eq("is_active", true)
+        .order("name");
+
+    if (error) throw error;
+
+    state.services = data || [];
+
+    if (!state.services.length) {
+        container.innerHTML = "<p>Nessun servizio disponibile.</p>";
+        return;
+    }
+
+    container.innerHTML = state.services.map(service => `
+        <button type="button"
+            class="service-option"
+            data-id="${escapeHTML(service.id)}">
+
+          <strong>${escapeHTML(service.name)}</strong>
+          <small>${escapeHTML(service.description || "")}</small>
+        </button>
+    `).join("");
+
+    $$(".service-option").forEach(button => {
+        button.addEventListener("click", () => {
+            selectService(button.dataset.id);
+        });
+    });
+}
+
+function selectService(serviceId) {
+    state.selectedService =
+        state.services.find(service => service.id === serviceId);
+
+    if (!state.selectedService) return;
+
+    $$(".service-option").forEach(button => {
+        button.classList.toggle(
+            "selected",
+            button.dataset.id === serviceId
+        );
+    });
+
+    const nextButton = $("#to-date");
+    if (nextButton) nextButton.disabled = false;
+}
+
+
+// ======================================================
+// PRENOTAZIONE: DATE DISPONIBILI
+// ======================================================
+
+async function loadDates() {
+    const container = $("#date-list");
+    if (!container) return;
+
+    container.innerHTML = "";
+
+    const today = new Date();
+    const dates = [];
+
+    for (let i = 0; i < 20; i++) {
+        const date = new Date(today);
+        date.setDate(today.getDate() + i);
+
+        dates.push(date);
+    }
+
+    container.innerHTML = dates.map(date => {
+        const dateString = getLocalDateString(date);
+
+        return `
+            <button type="button"
+                class="date-option"
+                data-date="${dateString}">
+                <strong>${date.toLocaleDateString("it-IT", {
+                    weekday: "short"
+                })}</strong>
+                <span>${date.toLocaleDateString("it-IT", {
+                    day: "2-digit",
+                    month: "2-digit"
+                })}</span>
+            </button>
+        `;
+    }).join("");
+
+    $$(".date-option").forEach(button => {
+        button.addEventListener("click", () => {
+            selectDate(button.dataset.date);
+        });
+    });
+}
+
+async function selectDate(dateString) {
+    state.selectedDate = dateString;
+    state.selectedTime = null;
+
+    $$(".date-option").forEach(button => {
+        button.classList.toggle(
+            "selected",
+            button.dataset.date === dateString
+        );
+    });
+
+    await loadAvailableSlots();
+}
+
+
+// ======================================================
+// PRENOTAZIONE: ORARI DISPONIBILI
+// ======================================================
+
+async function loadAvailableSlots() {
+    const container = $("#slot-list");
+    if (!container || !state.selectedService || !state.selectedDate) return;
+
+    container.innerHTML = "<p>Verifica disponibilità...</p>";
+
+    const { data, error } = await supabase.rpc(
+        "get_available_slots",
+        {
+            p_service_id: state.selectedService.id,
+            p_appointment_date: state.selectedDate
+        }
+    );
+
+    if (error) {
+        console.error("Disponibilità:", error);
+        container.innerHTML =
+            "<p>Non è stato possibile verificare gli orari.</p>";
+        return;
+    }
+
+    if (!data?.length) {
+        container.innerHTML =
+            "<p>Non ci sono orari disponibili per questa giornata.</p>";
+        return;
+    }
+
+    container.innerHTML = data.map(slot => `
+        <button type="button"
+            class="slot-option"
+            data-time="${formatTime(slot.start_time)}">
+            ${formatTime(slot.start_time)}
+        </button>
+    `).join("");
+
+    $$(".slot-option").forEach(button => {
+        button.addEventListener("click", () => {
+            state.selectedTime = button.dataset.time;
+
+            $$(".slot-option").forEach(slot => {
+                slot.classList.toggle(
+                    "selected",
+                    slot.dataset.time === state.selectedTime
+                );
+            });
+
+            const nextButton = $("#to-summary");
+            if (nextButton) nextButton.disabled = false;
+        });
+    });
+}
+
+
+// ======================================================
+// NAVIGAZIONE PRENOTAZIONE
+// ======================================================
+
+function showBookingStep(stepNumber) {
+    // Aggiorna il contenuto del passaggio corrente
+    const steps = $$("#booking-screen .booking-step");
+
+    steps.forEach((step, index) => {
+        step.classList.toggle("active", index + 1 === stepNumber);
+    });
+
+    // Aggiorna la barra di avanzamento
+    const indicators = $$("#booking-screen [data-step-indicator]");
+
+    indicators.forEach(indicator => {
+        const indicatorStep = Number(indicator.dataset.stepIndicator);
+
+        indicator.classList.toggle("active", indicatorStep === stepNumber);
+        indicator.classList.toggle("completed", indicatorStep < stepNumber);
+    });
+}
+
+$("#open-booking")?.addEventListener("click", async () => {
+    await startBooking();
 });
-$("to-date").addEventListener("click",()=>showStep(2));
-$("to-customer").addEventListener("click",()=>showStep(3));
-document.querySelectorAll("[data-back]").forEach(b=>b.addEventListener("click",()=>showStep(Number(b.dataset.back))));
-$("customer-form").addEventListener("submit",e=>{
-  e.preventDefault();const fd=new FormData(e.currentTarget);
-  state.customer={firstName:String(fd.get("firstName")).trim(),lastName:String(fd.get("lastName")).trim(),phone:String(fd.get("phone")).trim()};
-  if(!state.customer.firstName||!state.customer.lastName||state.customer.phone.replace(/\D/g,"").length<6){toast("Controlla i dati inseriti, soprattutto il numero di telefono.");return;}
-  $("booking-summary").innerHTML=summaryMarkup();showStep(4);
+
+$("#new-booking")?.addEventListener("click", async () => {
+    await loadAppointments();
+    showAccountTab("appointments");
+    showScreen("account-screen");
 });
-$("confirm-booking").addEventListener("click",()=>{
-  // Assegnazione interna dimostrativa: la cliente non sceglie l'operatrice.
-  const date=dateKey(state.date),start=toMinutes(state.time),end=start+state.service.duration;
-  const eligible=OPERATORS.filter(op=>{
-    const inShift=[[op.start,op.end],[op.pmStart,op.pmEnd]].some(([a,b])=>start>=toMinutes(a)&&end<=toMinutes(b));
-    const conflict=DEMO_BOOKINGS.concat(state.confirmed).some(b=>b.date===date&&b.operator===op.id&&start<b.start+b.duration&&end>b.start);
-    return inShift&&!conflict;
-  });
-  if(!eligible.length){toast("Questo orario non è più disponibile. Scegli un altro orario.");showStep(2);return;}
-  const operator=eligible.sort((a,b)=>state.confirmed.filter(x=>x.operator===a.id).length-state.confirmed.filter(x=>x.operator===b.id).length)[0];
-  state.confirmed.push({date,operator:operator.id,start,duration:state.service.duration});
-  $("success-name").textContent=`${state.customer.firstName}, ti aspettiamo!`;
-  $("success-summary").innerHTML=summaryMarkup();
-  showStep(5);
+
+$("#booking-brand-home")?.addEventListener("click", () => {
+    showScreen("account-screen");
 });
-$("new-booking").addEventListener("click",()=>{
-  state.step=1;state.service=null;state.date=null;state.time=null;state.customer=null;
-  $("customer-form").reset();$("to-date").disabled=true;$("to-customer").disabled=true;
-  renderServices();showStep(1);showPage("home");
+
+$("#back-home")?.addEventListener("click", () => {
+    showScreen("account-screen");
 });
-renderServices();
-showPage("home");
+
+$("#to-date")?.addEventListener("click", async () => {
+    if (!state.selectedService) return;
+
+    showBookingStep(2);
+    await loadDates();
+});
+
+// Pulsanti Indietro tra i passaggi della prenotazione
+$$("[data-back]").forEach(button => {
+    button.addEventListener("click", () => {
+        const previousStep = Number(button.dataset.back);
+        showBookingStep(previousStep);
+    });
+});
+
+$("#to-summary")?.addEventListener("click", () => {
+    if (!state.selectedDate || !state.selectedTime) return;
+
+    renderBookingSummary();
+    showBookingStep(3);
+});
+
+async function startBooking() {
+    state.selectedService = null;
+    state.selectedDate = null;
+    state.selectedTime = null;
+
+    showScreen("booking-screen");
+    showBookingStep(1);
+
+    if ($("#to-date")) $("#to-date").disabled = true;
+    if ($("#to-summary")) $("#to-summary").disabled = true;
+
+    try {
+        await loadServices();
+    } catch (error) {
+        console.error(error);
+        showToast("Impossibile caricare i servizi.");
+    }
+}
+
+
+// ======================================================
+// RIEPILOGO E CONFERMA
+// ======================================================
+
+function renderBookingSummary() {
+    const container = $("#booking-summary");
+    if (!container) return;
+
+    container.innerHTML = `
+        <div>
+            <span>Servizio</span>
+            <strong>${escapeHTML(state.selectedService.name)}</strong>
+        </div>
+
+        <div>
+            <span>Data</span>
+            <strong>${escapeHTML(formatDate(state.selectedDate))}</strong>
+        </div>
+
+        <div>
+            <span>Orario</span>
+            <strong>${escapeHTML(state.selectedTime)}</strong>
+        </div>
+
+        <div>
+            <span>Durata</span>
+            <strong>${escapeHTML(state.selectedService.duration)} minuti</strong>
+        </div>
+        
+    `;
+}
+
+$("#confirm-booking")?.addEventListener("click", async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+
+    try {
+        const { data, error } = await supabase.rpc(
+            "book_appointment",
+            {
+                p_service_id: state.selectedService.id,
+                p_appointment_date: state.selectedDate,
+                p_start_time: state.selectedTime,
+                p_notes: ""
+            }
+        );
+
+        if (error) throw error;
+
+        $("#success-name").textContent = state.client.first_name;
+
+        $("#success-summary").innerHTML = `
+            <p>${escapeHTML(state.selectedService.name)}</p>
+            <p>${escapeHTML(formatDate(state.selectedDate))}</p>
+            <p>Ore ${escapeHTML(state.selectedTime)}</p>
+        `;
+
+        showBookingStep(4);
+
+        await loadAppointments();
+
+    } catch (error) {
+        showToast(error.message || "Prenotazione non riuscita.");
+
+        // La disponibilità potrebbe essere cambiata.
+        await loadAvailableSlots();
+
+    } finally {
+        button.disabled = false;
+    }
+});
+
+
+// ======================================================
+// AVVIO
+// ======================================================
+
+initializeApp();

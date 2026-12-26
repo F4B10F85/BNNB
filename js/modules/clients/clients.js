@@ -91,12 +91,22 @@ function isAppointmentCompleted(appointment, today) {
 }
 
 function getAppointmentStatusLabel(appointment, today) {
+
+    if (appointment.status === "cancelled") {
+        return "Annullato";
+    }
+
     return isAppointmentCompleted(appointment, today)
         ? "Completato"
         : "Confermato";
 }
 
 function getAppointmentStatusClass(appointment, today) {
+
+    if (appointment.status === "cancelled") {
+        return "cancelled";
+    }
+
     return isAppointmentCompleted(appointment, today)
         ? "completed"
         : "confirmed";
@@ -367,12 +377,15 @@ function renderClientProfile(clientId) {
 
     appointments.forEach(appointment => {
 
-        if (isAppointmentCompleted(appointment, today)) {
+        if (
+            appointment.status === "cancelled" ||
+            isAppointmentCompleted(appointment, today)
+        ) {
             history.push(appointment);
         } else {
             upcoming.push(appointment);
         }
-    });
+    }); 
 
     document.getElementById("profile-total-appointments").textContent =
         appointments.length;

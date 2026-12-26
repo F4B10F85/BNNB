@@ -72,3 +72,109 @@ button,input{font:inherit}button{cursor:pointer}
 .welcome-button {
     width: 100%;
 }
+
+/* SCHERMATE AUTENTICAZIONE */
+
+#auth-screen .auth-view {
+    display: none;
+}
+
+#auth-screen .auth-view.active {
+    display: block;
+}
+
+/* LINK RECUPERO PASSWORD */
+
+#show-recovery {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 16px;
+    padding: 10px 18px;
+    border: 1px solid var(--line);
+    border-radius: 30px;
+    background: var(--cream);
+    color: var(--dark);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+#show-recovery:hover {
+    background: #f1e5e5;
+    border-color: var(--rose);
+}
+
+/* ======================================================
+   PULSANTE ANNULLAMENTO APPUNTAMENTO
+====================================================== */
+
+.cancel-appointment {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1px;
+    padding: 9px 18px;
+    border: 1px solid #e8cbd0;
+    border-radius: 24px;
+    background: #fbf1f2;
+    color: #9c6571;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.cancel-appointment:hover {
+    background: #f2dfe3;
+    border-color: #d49aa8;
+    color: #754d57;
+}
+
+.cancel-appointment:focus-visible {
+    outline: 2px solid #d49aa8;
+    outline-offset: 3px;
+}
+
+/* SPAZIATURA ELENCO APPUNTAMENTI */
+
+#appointments-list {
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+}
+
+.appointment-card {
+    padding-bottom: 20px;
+}
+
+/* Pannelli dell'area personale */
+.account-panel {
+    display: none;
+}
+
+.account-panel.active {
+    display: block;
+}
+
+/* Navigazione area personale */
+
+.account-navigation {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.account-navigation .button {
+    border-radius: 24px;
+    transition: all 0.2s ease;
+}
+
+.account-navigation .button:hover {
+    transform: translateY(-1px);
+}

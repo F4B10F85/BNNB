@@ -47,7 +47,7 @@ export async function loadCalendarData() {
         supabase.from("appointments")
             .select(`
                 id, appointment_date, start_time, duration,
-                client_id, service_id, operator_id, notes, price
+                client_id, service_id, operator_id, notes, price, status
             `)
             .order("appointment_date")
             .order("start_time"),
@@ -164,6 +164,8 @@ export async function loadCalendarData() {
 
             operator: appointment.operator_id,
 
+            status: appointment.status,
+
             notes: appointment.notes || ""
         };
     });
@@ -263,15 +265,21 @@ export async function updateCalendarAppointment(appointment) {
 // ELIMINAZIONE APPUNTAMENTO
 // --------------------------------------------------
 
+// --------------------------------------------------
+// ANNULLAMENTO APPUNTAMENTO
+// --------------------------------------------------
+
 export async function deleteCalendarAppointment(appointmentId) {
 
     const { error } = await supabase
         .from("appointments")
-        .delete()
+        .update({
+            status: "cancelled"
+        })
         .eq("id", appointmentId);
 
     if (error) {
-        console.error("Errore eliminazione appuntamento:", error);
+        console.error("Errore annullamento appuntamento:", error);
 
         return {
             success: false,
