@@ -31,11 +31,12 @@
 <main>
 
     <!-- PAGINA INIZIALE -->
+    
     <section class="welcome-screen active" id="home-screen">
         <div class="welcome-image-wrap">
             <img class="welcome-image"
-                 src="IMAGES/solo_immagine_BN_v01.png"
-                 alt="Benedetta Nolli Nail & Beauty">
+                src="IMAGES/solo_immagine_BN_v01.png"
+                alt="Benedetta Nolli Nail & Beauty">
         </div>
 
         <div class="welcome-actions">
@@ -49,7 +50,39 @@
                 ACCEDI ALLA TUA AREA <span>↗</span>
             </button>
         </div>
+
+        <!-- INVITO INSTALLAZIONE PWA -->
+        <div class="pwa-install-prompt" id="pwa-install-prompt" hidden>
+
+            <p class="pwa-install-title">
+                Porta BN Nail & Beauty sul tuo telefono
+            </p>
+
+            <p class="pwa-install-description" id="pwa-install-description">
+                Aggiungi la nostra app alla schermata Home per ritrovarla facilmente.
+            </p>
+
+            <button class="button button-dark"
+                    id="pwa-install-button"
+                    type="button"
+                    hidden>
+                INSTALLA BN NAIL & BEAUTY
+            </button>
+
+            <p id="pwa-ios-instructions" hidden>
+                Per installare la PWA, premi il pulsante Condividi di Safari
+                e seleziona "Aggiungi alla schermata Home".
+            </p>
+
+            <button class="pwa-install-dismiss"
+                    id="pwa-install-dismiss"
+                    type="button">
+                Non ora
+            </button>
+
+        </div>
     </section>
+
 
     <!-- CONTENITORE AUTENTICAZIONE -->
     <section class="booking-screen" id="auth-screen" aria-hidden="true">

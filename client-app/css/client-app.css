@@ -202,3 +202,68 @@ button,input{font:inherit}button{cursor:pointer}
     color: #a8324a;
     font-style: italic;
 }
+
+
+/* ======================================================
+   INVITO INSTALLAZIONE PWA
+====================================================== */
+
+.pwa-install-prompt {
+    width: 100%;
+    max-width: 420px;
+    margin: 24px auto 0;
+    padding: 20px;
+    text-align: center;
+    background: #ffffff;
+    border: 1px solid #eadbd8;
+    border-radius: 12px;
+    box-sizing: border-box;
+}
+
+.pwa-install-prompt[hidden] {
+    display: none;
+}
+
+.pwa-install-title {
+    margin: 0 0 8px;
+    color: #80616b;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.pwa-install-description {
+    margin: 0 0 16px;
+    color: #756c6b;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+#pwa-install-button {
+    width: 100%;
+    margin: 8px 0 12px;
+}
+
+#pwa-ios-instructions {
+    margin: 12px 0;
+    color: #756c6b;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+#pwa-ios-instructions[hidden],
+.pwa-install-description[hidden],
+#pwa-install-button[hidden] {
+    display: none;
+}
+
+.pwa-install-dismiss {
+    display: block;
+    margin: 12px auto 0;
+    padding: 6px 12px;
+    border: none;
+    background: transparent;
+    color: #9a8588;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}

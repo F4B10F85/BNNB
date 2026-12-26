@@ -948,6 +948,124 @@ $("#confirm-booking")?.addEventListener("click", async event => {
 
 
 // ======================================================
+// INSTALLAZIONE PWA
+// ======================================================
+
+let deferredInstallPrompt = null;
+
+const installPrompt = $("#pwa-install-prompt");
+const installButton = $("#pwa-install-button");
+const installDescription = $("#pwa-install-description");
+const iosInstructions = $("#pwa-ios-instructions");
+const dismissInstallButton = $("#pwa-install-dismiss");
+
+// Verifica se la PWA è già installata
+function isPWAInstalled() {
+    return window.matchMedia("(display-mode: standalone)").matches ||
+        window.navigator.standalone === true;
+}
+
+// Rileva iPhone e iPad
+function isAppleMobile() {
+    const userAgent = navigator.userAgent || "";
+
+    return /iPhone|iPad|iPod/.test(userAgent) ||
+        (
+            navigator.platform === "MacIntel" &&
+            navigator.maxTouchPoints > 1
+        );
+}
+
+// Rileva dispositivi Android
+function isAndroidMobile() {
+    return /Android/i.test(navigator.userAgent || "");
+}
+
+// Mostra l'invito di installazione
+function showInstallPrompt() {
+    if (!installPrompt || isPWAInstalled()) return;
+
+    installPrompt.hidden = false;
+}
+
+// Nasconde l'invito
+function hideInstallPrompt() {
+    if (installPrompt) {
+        installPrompt.hidden = true;
+    }
+}
+
+// Gestione iPhone e iPad
+if (isAppleMobile() && !isPWAInstalled()) {
+    if (installDescription) {
+        installDescription.hidden = true;
+    }
+
+    if (iosInstructions) {
+        iosInstructions.hidden = false;
+    }
+
+    showInstallPrompt();
+}
+
+// Gestione Android e browser compatibili
+window.addEventListener("beforeinstallprompt", event => {
+
+    // L'installazione personalizzata è prevista solo su Android
+    if (!isAndroidMobile() || isPWAInstalled()) {
+        hideInstallPrompt();
+        return;
+    }
+
+    event.preventDefault();
+
+    deferredInstallPrompt = event;
+
+    if (installDescription) {
+        installDescription.hidden = false;
+    }
+
+    if (iosInstructions) {
+        iosInstructions.hidden = true;
+    }
+
+    if (installButton) {
+        installButton.hidden = false;
+    }
+
+    showInstallPrompt();
+});
+
+// Click sul pulsante di installazione
+installButton?.addEventListener("click", async () => {
+    if (!deferredInstallPrompt) return;
+
+    deferredInstallPrompt.prompt();
+
+    const result = await deferredInstallPrompt.userChoice;
+
+    deferredInstallPrompt = null;
+
+    if (result.outcome === "accepted") {
+        hideInstallPrompt();
+    } else {
+        hideInstallPrompt();
+    }
+});
+
+// Click su "Non ora"
+dismissInstallButton?.addEventListener("click", () => {
+    hideInstallPrompt();
+});
+
+// Rileva quando l'app viene installata
+window.addEventListener("appinstalled", () => {
+    hideInstallPrompt();
+    deferredInstallPrompt = null;
+});
+
+
+// ======================================================
 // AVVIO
 // ======================================================
 
