@@ -244,7 +244,7 @@
                         <div class="clients-search">
                             <span aria-hidden="true">⌕</span>
                             <input type="search" id="client-search"
-                                placeholder="Cerca per nome, cognome o telefono..."
+                                placeholder="Cerca per nome, cognome, telefono o email..."
                                 aria-label="Cerca cliente">
                         </div>
                         <button class="primary-button" type="button" id="add-client-button">
@@ -267,7 +267,7 @@
                                         <th>Nome</th>
                                         <th>Cognome</th>
                                         <th>Telefono</th>
-                                        <th>Comune</th>
+                                        <th>Email</th>
                                         <th aria-label="Azioni"></th>
                                     </tr>
                                 </thead>
@@ -1523,9 +1523,9 @@
                         placeholder="Es. 333 1234567" required>
                 </label>
                 <label>
-                    Comune di residenza
-                    <input type="text" id="client-city" autocomplete="address-level2"
-                        placeholder="Es. Milano" required>
+                    Email
+                    <input type="email" id="client-email" autocomplete="email"
+                        placeholder="Es. nome@email.it" required>
                 </label>
                 <div class="modal-actions">
                     <button type="button" class="secondary-button" id="cancel-client-modal">

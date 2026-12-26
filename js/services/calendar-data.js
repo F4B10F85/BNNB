@@ -32,7 +32,7 @@ export async function loadCalendarData() {
         rolesResult
     ] = await Promise.all([
         supabase.from("clients")
-            .select("id, first_name, last_name, phone, city")
+            .select("id, first_name, last_name, phone, email")
             .order("last_name"),
 
         supabase.from("services")
@@ -89,7 +89,7 @@ export async function loadCalendarData() {
         firstName: client.first_name,
         lastName: client.last_name,
         phone: client.phone || "",
-        city: client.city || ""
+        email: client.email || "",
     }));
 
     // --------------------------------------------------

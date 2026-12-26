@@ -85,9 +85,6 @@ function getTodayDateKey() {
     - Data futura: confermato.
     - Data odierna: completato.
     - Data passata: completato.
-
-    Non utilizziamo più appointment.status per i conteggi
-    e per la classificazione nella scheda cliente.
 */
 function isAppointmentCompleted(appointment, today) {
     return Boolean(appointment.date && appointment.date <= today);
@@ -112,6 +109,19 @@ function getOperatorName(operatorId) {
         ?? "Operatrice non disponibile";
 }
 
+// Converte i dati restituiti da Supabase
+// nella struttura utilizzata dal gestionale.
+function mapClientFromDatabase(client) {
+    return {
+        id: client.id,
+        firstName: client.first_name,
+        lastName: client.last_name,
+        phone: client.phone || "",
+        email: client.email || ""
+    };
+}
+
+
 /* ============================================
    CONTROLLO AUTORIZZAZIONI
 ============================================ */
@@ -134,22 +144,18 @@ function canDeleteClients() {
 
 function updateClientPermissionsUI() {
 
-    // Creazione cliente dalla sezione Clienti.
     document.getElementById("add-client-button").hidden =
         !canCreateClients();
 
     document.getElementById("empty-add-client").hidden =
         !canCreateClients() || state.clients.length > 0;
 
-    // Creazione cliente direttamente dal Calendario.
     document.getElementById("appointment-add-client").hidden =
         !canCreateClients();
 
-    // Modifica cliente dalla scheda.
     document.getElementById("edit-profile-client").hidden =
         !canEditClients();
 
-    // Nuovo appuntamento dalla scheda cliente.
     document.getElementById("profile-new-appointment").hidden =
         !hasPermission("calendar", "create");
 }
@@ -166,7 +172,7 @@ export function renderClients() {
         return;
     }
 
-updateClientPermissionsUI();                        
+    updateClientPermissionsUI();
 
     activeProfileClientId = null;
 
@@ -177,15 +183,17 @@ updateClientPermissionsUI();
 }
 
 function renderClientList() {
+
     const query = normalizeSearch(clientSearch.value);
 
     const filteredClients = state.clients
         .filter(client => {
+
             const searchable = [
                 client.firstName,
                 client.lastName,
                 client.phone,
-                client.city
+                client.email
             ].join(" ").toLocaleLowerCase("it-IT");
 
             return searchable.includes(query);
@@ -218,6 +226,7 @@ function renderClientList() {
         !canCreateClients() || state.clients.length > 0;
 
     filteredClients.forEach(client => {
+
         const row = document.createElement("tr");
 
         const nameCell = document.createElement("td");
@@ -226,6 +235,7 @@ function renderClientList() {
         nameButton.type = "button";
         nameButton.className = "client-name-link";
         nameButton.textContent = client.firstName;
+
         nameButton.addEventListener("click", () => {
             openClientProfile(client.id);
         });
@@ -236,10 +246,12 @@ function renderClientList() {
         [
             client.lastName,
             client.phone,
-            client.city
+            client.email
         ].forEach(value => {
+
             const cell = document.createElement("td");
             cell.textContent = value ?? "";
+
             row.appendChild(cell);
         });
 
@@ -249,6 +261,7 @@ function renderClientList() {
         if (canEditClients()) {
 
             const editButton = document.createElement("button");
+
             editButton.type = "button";
             editButton.className = "client-action-button";
             editButton.textContent = "Modifica";
@@ -263,6 +276,7 @@ function renderClientList() {
         if (canDeleteClients()) {
 
             const deleteButton = document.createElement("button");
+
             deleteButton.type = "button";
             deleteButton.className = "client-action-button delete";
             deleteButton.textContent = "Elimina";
@@ -293,11 +307,11 @@ export function openClientProfile(clientId) {
         console.warn("BN: accesso negato alla scheda cliente.");
         return;
     }
+
     const client = state.clients.find(item => item.id === clientId);
 
     if (!client) return;
 
-    // Se arriviamo dal Calendario, apriamo prima la sezione Clienti.
     const clientsNavigationLink =
         document.querySelector('.nav-link[data-page="clients"]');
 
@@ -314,6 +328,7 @@ function renderClientProfile(clientId) {
         console.warn("BN: accesso negato alla scheda cliente.");
         return;
     }
+
     const client = state.clients.find(item => item.id === clientId);
 
     if (!client) {
@@ -334,12 +349,8 @@ function renderClientProfile(clientId) {
     document.getElementById("profile-client-name").textContent = fullName;
 
     document.getElementById("profile-client-contact").textContent =
-        `${client.phone} · ${client.city}`;
+        `${client.phone} · ${client.email}`;
 
-    /*
-        Recuperiamo tutti gli appuntamenti ancora presenti
-        nel calendario e collegati a questa cliente.
-    */
     const appointments = state.appointments
         .filter(appointment => appointment.clientId === client.id)
         .sort((a, b) => {
@@ -351,16 +362,11 @@ function renderClientProfile(clientId) {
 
     const today = getTodayDateKey();
 
-    /*
-        Classificazione basata esclusivamente sulla data:
-
-        - Oggi e passato: storico/completati.
-        - Futuro: prossimi appuntamenti.
-    */
     const history = [];
     const upcoming = [];
 
     appointments.forEach(appointment => {
+
         if (isAppointmentCompleted(appointment, today)) {
             history.push(appointment);
         } else {
@@ -368,9 +374,6 @@ function renderClientProfile(clientId) {
         }
     });
 
-    const completedCount = history.length;
-
-    // Aggiornamento dei tre indicatori principali.
     document.getElementById("profile-total-appointments").textContent =
         appointments.length;
 
@@ -378,9 +381,8 @@ function renderClientProfile(clientId) {
         upcoming.length;
 
     document.getElementById("profile-completed-appointments").textContent =
-        completedCount;
+        history.length;
 
-    // Aggiornamento dei contatori delle due liste.
     document.getElementById("profile-upcoming-count").textContent =
         upcoming.length;
 
@@ -408,22 +410,29 @@ function renderAppointmentList(
     emptyMessage,
     today
 ) {
+
     container.innerHTML = "";
 
     if (appointments.length === 0) {
+
         const empty = document.createElement("p");
+
         empty.className = "clients-appointments-empty";
         empty.textContent = emptyMessage;
+
         container.appendChild(empty);
+
         return;
     }
 
     appointments.forEach(appointment => {
+
         const card = document.createElement("article");
         card.className = "client-appointment-card";
 
         const date = document.createElement("div");
         date.className = "client-appointment-date";
+
         date.innerHTML = `
             <strong>${escapeHtml(appointment.date.split("-")[2])}</strong>
             <span>${escapeHtml(
@@ -437,20 +446,24 @@ function renderAppointmentList(
         details.className = "client-appointment-details";
 
         const service = document.createElement("strong");
+
         service.textContent =
             appointment.service || "Servizio non specificato";
 
         const time = document.createElement("span");
+
         time.textContent =
             `${appointment.time} · ${appointment.duration} minuti`;
 
         const operator = document.createElement("span");
+
         operator.textContent =
             getOperatorName(appointment.operator);
 
         details.append(service, time, operator);
 
         const status = document.createElement("span");
+
         status.className =
             `client-appointment-status ${getAppointmentStatusClass(appointment, today)}`;
 
@@ -458,16 +471,20 @@ function renderAppointmentList(
             getAppointmentStatusLabel(appointment, today);
 
         const openButton = document.createElement("button");
+
         openButton.type = "button";
         openButton.className = "client-appointment-open";
         openButton.textContent = "Dettaglio →";
+
         openButton.addEventListener("click", () => {
+
             if (typeof onOpenAppointment === "function") {
                 onOpenAppointment(appointment.id);
             }
         });
 
         card.append(date, details, status, openButton);
+
         container.appendChild(card);
     });
 }
@@ -478,6 +495,7 @@ function renderAppointmentList(
 ============================================ */
 
 export function populateAppointmentCustomerSelect(selectedId = "") {
+
     customerSelect.innerHTML =
         '<option value="">Seleziona una cliente</option>';
 
@@ -485,11 +503,13 @@ export function populateAppointmentCustomerSelect(selectedId = "") {
         .sort((a, b) => a.lastName.localeCompare(b.lastName, "it")
             || a.firstName.localeCompare(b.firstName, "it"))
         .forEach(client => {
+
             const option = document.createElement("option");
 
             option.value = client.id;
+
             option.textContent =
-                `${client.firstName} ${client.lastName} · ${client.city}`;
+                `${client.firstName} ${client.lastName} · ${client.email}`;
 
             customerSelect.appendChild(option);
         });
@@ -514,8 +534,6 @@ export function openClientModal(clientId = null, fromAppointment = false) {
         return;
     }
 
-
-
     state.editingClientId = clientId;
     state.returnToAppointmentAfterClientSave = fromAppointment;
 
@@ -530,10 +548,18 @@ export function openClientModal(clientId = null, fromAppointment = false) {
         client ? "Salva modifiche" : "Salva cliente";
 
     if (client) {
-        document.getElementById("client-first-name").value = client.firstName;
-        document.getElementById("client-last-name").value = client.lastName;
-        document.getElementById("client-phone").value = client.phone;
-        document.getElementById("client-city").value = client.city;
+
+        document.getElementById("client-first-name").value =
+            client.firstName;
+
+        document.getElementById("client-last-name").value =
+            client.lastName;
+
+        document.getElementById("client-phone").value =
+            client.phone;
+
+        document.getElementById("client-email").value =
+            client.email;
     }
 
     clientModal.classList.add("open");
@@ -541,10 +567,12 @@ export function openClientModal(clientId = null, fromAppointment = false) {
 }
 
 function closeClientModal() {
+
     clientModal.classList.remove("open");
     clientModal.setAttribute("aria-hidden", "true");
 
     clientForm.reset();
+
     state.editingClientId = null;
 }
 
@@ -569,9 +597,11 @@ async function deleteClient(clientId) {
     );
 
     if (hasAppointments) {
+
         alert(
             "Non è possibile eliminare questo cliente perché sono presenti appuntamenti associati."
         );
+
         return;
     }
 
@@ -581,17 +611,17 @@ async function deleteClient(clientId) {
 
     if (!confirmed) return;
 
-    // Prima chiediamo a Supabase di eliminare il cliente.
     const result = await deleteClientRecord(clientId);
 
     if (!result.success) {
+
         alert(
             "Non è stato possibile eliminare il cliente dal database. Riprova."
         );
+
         return;
     }
 
-    // Solo dopo la conferma aggiorniamo lo stato locale.
     state.clients = state.clients.filter(
         item => item.id !== clientId
     );
@@ -634,6 +664,7 @@ export function initializeClients({
     document.getElementById("cancel-client-modal").addEventListener("click", closeClientModal);
 
     clientModal.addEventListener("click", event => {
+
         if (event.target === clientModal) {
             closeClientModal();
         }
@@ -646,6 +677,7 @@ export function initializeClients({
     });
 
     document.getElementById("edit-profile-client").addEventListener("click", () => {
+
         if (activeProfileClientId && canEditClients()) {
             openClientModal(activeProfileClientId);
         }
@@ -660,10 +692,10 @@ export function initializeClients({
         ) {
             onBookAppointment(activeProfileClientId);
         }
-
     });
 
-        clientForm.addEventListener("submit", async event => {
+    clientForm.addEventListener("submit", async event => {
+
         event.preventDefault();
 
         const isEditing = Boolean(state.editingClientId);
@@ -687,10 +719,10 @@ export function initializeClients({
         const phone =
             document.getElementById("client-phone").value.trim();
 
-        const city =
-            document.getElementById("client-city").value.trim();
+        const email =
+            document.getElementById("client-email").value.trim().toLowerCase();
 
-        if (!firstName || !lastName || !phone || !city) {
+        if (!firstName || !lastName || !phone || !email) {
             alert("Compila tutti e quattro i campi.");
             return;
         }
@@ -706,18 +738,32 @@ export function initializeClients({
             return;
         }
 
+        const duplicateEmail = state.clients.find(client =>
+            client.email.trim().toLowerCase() === email
+            && client.id !== state.editingClientId
+        );
+
+        if (duplicateEmail) {
+
+            alert(
+                `Questa email è già associata a ${duplicateEmail.firstName} ${duplicateEmail.lastName}.`
+            );
+
+            return;
+        }
+
         const clientData = {
             id: state.editingClientId,
             firstName,
             lastName,
             phone,
-            city
+            email
         };
 
         let result;
 
         try {
-            // Salvataggio effettivo su Supabase.
+
             if (isEditing) {
                 result = await updateClientRecord(clientData);
             } else {
@@ -725,26 +771,30 @@ export function initializeClients({
             }
 
             if (!result.success) {
+
                 alert(
                     "Non è stato possibile salvare la cliente nel database.\n\n" +
                     (result.error?.message || "Errore non specificato.")
                 );
+
                 return;
             }
 
         } catch (error) {
+
             console.error("BN: errore durante il salvataggio della cliente:", error);
 
             alert(
                 "Si è verificato un errore durante il salvataggio della cliente."
             );
+
             return;
         }
 
-        // Aggiorniamo lo stato locale soltanto dopo la conferma di Supabase.
-        const savedClient = result.data;
+        const savedClient = mapClientFromDatabase(result.data);
 
         if (isEditing) {
+
             const clientIndex = state.clients.findIndex(
                 client => client.id === state.editingClientId
             );
@@ -753,14 +803,15 @@ export function initializeClients({
 
             state.clients[clientIndex] = savedClient;
 
-            // Aggiorniamo anche il nome visualizzato negli appuntamenti.
             state.appointments.forEach(appointment => {
+
                 if (appointment.clientId === savedClient.id) {
                     appointment.customer = `${firstName} ${lastName}`;
                 }
             });
 
         } else {
+
             state.clients.push(savedClient);
         }
 
