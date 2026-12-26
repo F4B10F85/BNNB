@@ -50,37 +50,57 @@
                 ACCEDI ALLA TUA AREA <span>↗</span>
             </button>
         </div>
+        
+          <!-- POP-UP INSTALLAZIONE PWA -->
+          <div class="pwa-install-prompt" id="pwa-install-prompt" hidden>
 
-        <!-- INVITO INSTALLAZIONE PWA -->
-        <div class="pwa-install-prompt" id="pwa-install-prompt" hidden>
+              <div class="pwa-install-modal"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="pwa-install-title">
 
-            <p class="pwa-install-title">
-                Porta BN Nail & Beauty sul tuo telefono
-            </p>
+                  <div class="pwa-install-content">
 
-            <p class="pwa-install-description" id="pwa-install-description">
-                Aggiungi la nostra app alla schermata Home per ritrovarla facilmente.
-            </p>
+                      <p class="pwa-install-brand">
+                          BN NAIL & BEAUTY
+                      </p>
 
-            <button class="button button-dark"
-                    id="pwa-install-button"
-                    type="button"
-                    hidden>
-                INSTALLA BN NAIL & BEAUTY
-            </button>
+                      <h2 class="pwa-install-title" id="pwa-install-title">
+                          La tua app,<br>sempre con te.
+                      </h2>
 
-            <p id="pwa-ios-instructions" hidden>
-                Per installare la PWA, premi il pulsante Condividi di Safari
-                e seleziona "Aggiungi alla schermata Home".
-            </p>
+                      <p class="pwa-install-description" id="pwa-install-description">
+                          Installa BN Nail & Beauty sul tuo telefono
+                          per accedere più velocemente alla tua area personale
+                          e gestire i tuoi appuntamenti.
+                      </p>
 
-            <button class="pwa-install-dismiss"
-                    id="pwa-install-dismiss"
-                    type="button">
-                Non ora
-            </button>
+                      <button class="button button-dark"
+                              id="pwa-install-button"
+                              type="button"
+                              hidden>
+                          INSTALLA L'APP
+                      </button>
 
-        </div>
+                      <p id="pwa-ios-instructions" hidden>
+                          Per installare l'app, premi il pulsante
+                          Condividi di Safari e seleziona
+                          "Aggiungi alla schermata Home".
+                      </p>
+
+                      <button class="pwa-install-dismiss"
+                              id="pwa-install-dismiss"
+                              type="button">
+                          Non ora
+                      </button>
+
+                  </div>
+
+              </div>
+
+          </div>
+          <!-- FINE POP-UP INSTALLAZIONE PWA -->
+
     </section>
 
 
