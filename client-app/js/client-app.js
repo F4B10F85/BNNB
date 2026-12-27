@@ -7,7 +7,8 @@ import {
     onAuthStateChange,
     logoutClient,
     requestPasswordReset,
-    updateClientPassword
+    updateClientPassword,
+    changeClientPassword
 } from "./auth.js";
 
 import { supabase } from "./supabase.js";
@@ -444,7 +445,130 @@ function renderProfile() {
             <span>Telefono</span>
             <strong>${escapeHTML(client.phone)}</strong>
         </div>
+
+        <div class="profile-password-section">
+
+            <div class="step-title">
+                <h3>Modifica password</h3>
+                <p>
+                    Puoi aggiornare la password del tuo account
+                    in qualsiasi momento.
+                </p>
+            </div>
+
+            <form id="change-password-form" class="customer-form">
+
+                <div class="form-grid">
+
+                    <label class="full">
+                        Password attuale
+                        <input
+                            type="password"
+                            name="currentPassword"
+                            autocomplete="current-password"
+                            required
+                        >
+                    </label>
+
+                    <label class="full">
+                        Nuova password
+                        <input
+                            type="password"
+                            name="newPassword"
+                            autocomplete="new-password"
+                            minlength="6"
+                            required
+                            placeholder="Almeno 6 caratteri"
+                        >
+                    </label>
+
+                    <label class="full">
+                        Conferma nuova password
+                        <input
+                            type="password"
+                            name="confirmPassword"
+                            autocomplete="new-password"
+                            minlength="6"
+                            required
+                            placeholder="Ripeti la nuova password"
+                        >
+                    </label>
+
+                </div>
+
+                <p
+                    class="auth-message"
+                    id="change-password-message"
+                    role="status"
+                    aria-live="polite">
+                </p>
+
+                <div class="step-actions">
+                    <button
+                        class="button button-dark"
+                        type="submit">
+                        AGGIORNA PASSWORD
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
     `;
+
+    // Gestione invio modulo cambio password
+    const passwordForm = $("#change-password-form");
+
+    passwordForm?.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const form = event.currentTarget;
+        const button = form.querySelector('[type="submit"]');
+        const formData = new FormData(form);
+
+        const currentPassword = formData.get("currentPassword");
+        const newPassword = formData.get("newPassword");
+        const confirmPassword = formData.get("confirmPassword");
+
+        if (newPassword !== confirmPassword) {
+            showMessage(
+                "change-password-message",
+                "Le nuove password non coincidono.",
+                true
+            );
+            return;
+        }
+
+        button.disabled = true;
+
+        try {
+            const result = await changeClientPassword(
+                currentPassword,
+                newPassword
+            );
+
+            if (!result.success) {
+                throw new Error(result.message);
+            }
+
+            showMessage(
+                "change-password-message",
+                result.message
+            );
+
+            form.reset();
+
+        } catch (error) {
+            showMessage(
+                "change-password-message",
+                error.message || "Impossibile aggiornare la password.",
+                true
+            );
+
+        } finally {
+            button.disabled = false;
+        }
+    });
 }
 
 

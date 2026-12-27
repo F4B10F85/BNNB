@@ -361,3 +361,70 @@ export async function updateClientPassword(newPassword) {
         message: "Password aggiornata correttamente."
     };
 }
+
+// --------------------------------------------------
+// CAMBIO PASSWORD DAL PROFILO CLIENTE
+// --------------------------------------------------
+
+export async function changeClientPassword(currentPassword, newPassword) {
+
+    if (!currentPassword || !newPassword) {
+        return {
+            success: false,
+            message: "Compila tutti i campi richiesti."
+        };
+    }
+
+    if (newPassword.length < 6) {
+        return {
+            success: false,
+            message: "La nuova password deve contenere almeno 6 caratteri."
+        };
+    }
+
+    // Recupera l'account attualmente autenticato.
+    const { data: userData, error: userError } =
+        await supabase.auth.getUser();
+
+    if (userError || !userData.user?.email) {
+        return {
+            success: false,
+            message: "Sessione non valida. Effettua nuovamente l'accesso."
+        };
+    }
+
+    const currentUserId = userData.user.id;
+    const email = userData.user.email;
+
+    // Verifica la password attuale tramite autenticazione.
+    const { data: loginData, error: loginError } =
+        await supabase.auth.signInWithPassword({
+            email,
+            password: currentPassword
+        });
+
+    if (loginError || loginData.user?.id !== currentUserId) {
+        return {
+            success: false,
+            message: "La password attuale non è corretta."
+        };
+    }
+
+    // Aggiorna la password dell'account autenticato.
+    const { error: updateError } =
+        await supabase.auth.updateUser({
+            password: newPassword
+        });
+
+    if (updateError) {
+        return {
+            success: false,
+            message: updateError.message
+        };
+    }
+
+    return {
+        success: true,
+        message: "Password aggiornata correttamente."
+    };
+}

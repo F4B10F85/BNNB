@@ -380,3 +380,9 @@ button,input{font:inherit}button{cursor:pointer}
         transform: translateY(0) scale(1);
     }
 }
+
+/* Messaggi di errore nei moduli */
+.auth-message.error {
+    color: #b42332;
+    font-style: italic;
+}   
