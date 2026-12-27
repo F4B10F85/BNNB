@@ -1065,7 +1065,8 @@ async function startBooking() {
 // AGGIUNTA APPUNTAMENTO AL CALENDARIO
 // ============================================
 
-function downloadAppointmentCalendar() {
+
+async function downloadAppointmentCalendar() {
     const service = state.selectedService;
 
     if (!service || !state.selectedDate || !state.selectedTime) {
@@ -1087,9 +1088,7 @@ function downloadAppointmentCalendar() {
     const endHours = Math.floor(endMinutes / 60);
     const endMins = endMinutes % 60;
 
-    const endDate = new Date(
-        `${state.selectedDate}T00:00:00`
-    );
+    const endDate = new Date(`${state.selectedDate}T00:00:00`);
 
     endDate.setDate(endDate.getDate() + Math.floor(endHours / 24));
 
@@ -1138,6 +1137,38 @@ function downloadAppointmentCalendar() {
         { type: "text/calendar;charset=utf-8" }
     );
 
+    const file = new File(
+        [blob],
+        "appuntamento-bn-nail-beauty.ics",
+        { type: "text/calendar" }
+    );
+
+    // Prova ad aprire il menu di condivisione del dispositivo.
+    if (
+        navigator.share &&
+        navigator.canShare &&
+        navigator.canShare({ files: [file] })
+    ) {
+        try {
+            await navigator.share({
+                title: "Appuntamento BN Nail & Beauty",
+                text: "Aggiungi il tuo appuntamento al calendario.",
+                files: [file]
+            });
+
+            return;
+
+        } catch (error) {
+            // Se la cliente chiude il menu, non avviare un download.
+            if (error.name === "AbortError") {
+                return;
+            }
+
+            console.error("Condivisione non riuscita:", error);
+        }
+    }
+
+    // Alternativa per dispositivi che non supportano la condivisione.
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
 
@@ -1152,6 +1183,7 @@ function downloadAppointmentCalendar() {
         URL.revokeObjectURL(url);
     }, 1000);
 }
+
 
 
 // ======================================================
