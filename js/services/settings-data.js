@@ -595,3 +595,94 @@ export async function saveOperatorSchedule(operatorId, schedule) {
     };
 }
 
+// ============================================
+// CHIUSURE STRAORDINARIE DEL CENTRO
+// ============================================
+
+// Carica tutte le date di chiusura straordinaria.
+export async function loadBusinessClosures() {
+
+    const { data, error } = await supabase.rpc(
+        "get_business_closures",
+        {
+            p_start_date: "1900-01-01",
+            p_end_date: "9999-12-31"
+        }
+    );
+
+    if (error) {
+        console.error("Errore caricamento chiusure straordinarie:", error);
+        return { success: false, error };
+    }
+
+    return {
+        success: true,
+        data: data.map(item => ({
+            id: item.id,
+            closureDate: item.closure_date
+        }))
+    };
+}
+
+
+// Aggiunge una nuova data di chiusura.
+export async function createBusinessClosure(closureDate) {
+
+    const { data, error } = await supabase
+        .from("business_closures")
+        .insert({
+            closure_date: closureDate
+        })
+        .select()
+        .single();
+
+    if (error) {
+        console.error("Errore creazione chiusura straordinaria:", error);
+        return { success: false, error };
+    }
+
+    return {
+        success: true,
+        data: {
+            id: data.id,
+            closureDate: data.closure_date
+        }
+    };
+}
+
+
+// Elimina una data di chiusura.
+export async function deleteBusinessClosure(id) {
+
+    const { error } = await supabase
+        .from("business_closures")
+        .delete()
+        .eq("id", id);
+
+    if (error) {
+        console.error("Errore eliminazione chiusura straordinaria:", error);
+        return { success: false, error };
+    }
+
+    return { success: true };
+}
+
+// Verifica gli appuntamenti già presenti nella data da chiudere.
+export async function checkAppointmentsForClosure(closureDate) {
+
+    const { data, error } = await supabase
+        .from("appointments")
+        .select("id")
+        .eq("appointment_date", closureDate)
+        .neq("status", "cancelled");
+
+    if (error) {
+        console.error("Errore verifica appuntamenti:", error);
+        return { success: false, error };
+    }
+
+    return {
+        success: true,
+        count: data.length
+    };
+}

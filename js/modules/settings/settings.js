@@ -33,7 +33,11 @@ import {
     loadBusinessSchedules,
     saveBusinessSchedule,
     loadOperatorSchedules,
-    saveOperatorSchedule
+    saveOperatorSchedule,
+    loadBusinessClosures,
+    createBusinessClosure,
+    deleteBusinessClosure,
+    checkAppointmentsForClosure
 } from "../../services/settings-data.js";
 
 const DEFAULT_CATEGORIES = [
@@ -117,6 +121,7 @@ export function initializeSettings() {
     ];
 
     let businessSchedules = [];
+    let businessClosures = [];
     let operatorSchedules = {};
     let selectedOperatorDays = {};
 
@@ -488,6 +493,83 @@ export function initializeSettings() {
         }).join("");
     }
 
+// Gestisce i pulsanti della sezione chiusure straordinarie.
+function initializeBusinessClosureEvents() {
+
+    const container = document.getElementById("settings-business-closures");
+
+    if (!container) return;
+
+    container.addEventListener("click", async (event) => {
+
+        const addButton = event.target.closest("#settings-add-closure");
+
+        if (addButton) {
+            const dateInput = container.querySelector("#settings-closure-date");
+
+            await handleBusinessClosureCreate(dateInput.value);
+            return;
+        }
+
+        const deleteButton = event.target.closest("[data-delete-closure]");
+
+        if (deleteButton) {
+            await handleBusinessClosureDelete(deleteButton.dataset.deleteClosure);
+        }
+    });
+}
+
+// Visualizza le chiusure straordinarie del centro.
+function renderBusinessClosures() {
+
+    const container = document.getElementById("settings-business-closures");
+
+    if (!container) return;
+
+    const sortedClosures = [...businessClosures].sort(
+        (a, b) => a.closureDate.localeCompare(b.closureDate)
+    );
+
+    container.innerHTML = `
+        <div class="settings-closure-form">
+            <input
+                type="date"
+                id="settings-closure-date"
+                aria-label="Data di chiusura straordinaria"
+            >
+            <button
+                type="button"
+                id="settings-add-closure"
+                class="btn-primary"
+            >
+                + AGGIUNGI
+            </button>
+        </div>
+
+        <div class="settings-closure-list">
+            ${
+                sortedClosures.length
+                    ? sortedClosures.map(closure => {
+                        const [year, month, day] = closure.closureDate.split("-");
+                        return `
+                            <div class="settings-closure-item">
+                                <span>${day}/${month}/${year}</span>
+                                <button
+                                    type="button"
+                                    data-delete-closure="${closure.id}"
+                                    class="btn-secondary"
+                                >
+                                    ELIMINA
+                                </button>
+                            </div>
+                        `;
+                    }).join("")
+                    : '<p class="settings-empty-message">Nessuna chiusura straordinaria programmata.</p>'
+            }
+        </div>
+    `;
+}
+
     async function handleBusinessScheduleChange(dayOfWeek, field, value) {
         const schedule = businessSchedules.find(
             item => item.dayOfWeek === dayOfWeek
@@ -547,6 +629,92 @@ export function initializeSettings() {
             type: "businessSchedule",
             action: "update",
             dayOfWeek
+        });
+    }
+
+    // ============================================
+    // CHIUSURE STRAORDINARIE
+    // ============================================
+
+    async function handleBusinessClosureCreate(closureDate) {
+
+        if (!closureDate) return;
+
+        // Verifica che il centro sia normalmente aperto quel giorno.
+        const dayOfWeek = new Date(`${closureDate}T12:00:00`).getDay();
+        const businessSchedule = businessSchedules.find(
+            item => item.dayOfWeek === dayOfWeek
+        );
+
+        if (!businessSchedule?.isOpen) {
+            alert("Non puoi inserire una chiusura in un giorno in cui il centro è già normalmente chiuso.");
+            return;
+        }
+
+        // Controlla se nella data esistono già appuntamenti.
+        const appointmentsCheck = await checkAppointmentsForClosure(closureDate);
+
+        if (!appointmentsCheck.success) {
+            alert("Impossibile verificare gli appuntamenti presenti. Chiusura non inserita.");
+            return;
+        }
+
+        // Se ci sono appuntamenti, chiedi conferma alla titolare.
+        if (appointmentsCheck.count > 0) {
+            const confirmed = confirm(
+                `Attenzione: nella data selezionata sono già presenti ${appointmentsCheck.count} appuntamenti.\n\nLa chiusura verrà inserita, ma gli appuntamenti esistenti NON saranno cancellati.\n\nVuoi procedere comunque?`
+            );
+
+            if (!confirmed) return;
+        }
+
+        const result = await createBusinessClosure(closureDate);
+
+        if (!result.success) {
+            alert("Impossibile aggiungere la chiusura. La data potrebbe essere già presente.");
+            return;
+        }
+
+        businessClosures.push(result.data);
+        businessClosures.sort((a, b) =>
+            a.closureDate.localeCompare(b.closureDate)
+        );
+
+        renderBusinessClosures();
+
+        notifyChange({
+            type: "businessClosure",
+            action: "create",
+            closureDate
+        });
+    }
+
+
+    async function handleBusinessClosureDelete(closureId) {
+
+        const confirmed = confirm(
+            "Vuoi eliminare questa chiusura straordinaria?"
+        );
+
+        if (!confirmed) return;
+
+        const result = await deleteBusinessClosure(closureId);
+
+        if (!result.success) {
+            alert("Impossibile eliminare la chiusura straordinaria.");
+            return;
+        }
+
+        businessClosures = businessClosures.filter(
+            item => item.id !== closureId
+        );
+
+        renderBusinessClosures();
+
+        notifyChange({
+            type: "businessClosure",
+            action: "delete",
+            closureId
         });
     }
 
@@ -1047,6 +1215,7 @@ export function initializeSettings() {
         renderRoles();
         renderOperators();
         renderBusinessSchedules();
+        renderBusinessClosures();
         renderOperatorSchedules();
     }
 
@@ -1619,6 +1788,7 @@ function renderOperatorFields(operator = null) {
     // ----------------------------------------
 
     initializeBusinessScheduleEvents();
+    initializeBusinessClosureEvents();
     initializeOperatorScheduleEvents();
 
     document.querySelectorAll("[data-settings-add]").forEach(button => {
@@ -1702,11 +1872,13 @@ function renderOperatorFields(operator = null) {
         const [
             categoriesResult,
             unitsResult,
-            businessSchedulesResult
+            businessSchedulesResult,
+            businessClosuresResult
         ] = await Promise.all([
             loadInventoryCategories(),
             loadInventoryUnits(),
-            loadBusinessSchedules()
+            loadBusinessSchedules(),
+            loadBusinessClosures()
         ]);
 
         if (!categoriesResult.success) {
@@ -1721,10 +1893,16 @@ function renderOperatorFields(operator = null) {
             throw new Error("Impossibile caricare gli orari del centro.");
         }
 
+        if (!businessClosuresResult.success) {
+            throw new Error("Impossibile caricare le chiusure straordinarie.");
+        }
+
         businessSchedules = getDefaultBusinessSchedules().map(defaultSchedule => {
             const saved = businessSchedulesResult.data.find(
                 item => item.dayOfWeek === defaultSchedule.dayOfWeek
             );
+
+        businessClosures = businessClosuresResult.data ?? [];
 
             return saved
                 ? { ...defaultSchedule, ...saved }
@@ -1854,6 +2032,16 @@ function renderOperatorFields(operator = null) {
             );
 
             return schedule ? { ...schedule } : null;
+        },
+
+        getBusinessClosures() {
+            return [...businessClosures];
+        },
+
+        isBusinessClosure(date) {
+            return businessClosures.some(
+                closure => closure.closureDate === date
+            );
         },
 
         getOperatorSchedule(operatorId, dayOfWeek) {

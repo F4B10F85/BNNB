@@ -378,6 +378,14 @@ function isInsideEnvelope(start, end, intervals) {
 
 function validateScheduleAvailability(date, startMinutes, duration, operatorId) {
 
+    // Il centro è chiuso per una chiusura straordinaria.
+    if (settingsApi?.isBusinessClosure(date)) {
+        return {
+            valid: false,
+            message: "Il centro è chiuso nella data selezionata."
+        };
+    }
+
     const dayOfWeek = new Date(`${date}T12:00:00`).getDay();
     const endMinutes = startMinutes + Number(duration);
 
