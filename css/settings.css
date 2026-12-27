@@ -554,3 +554,108 @@
         min-width: 95px;
     }
 }
+
+/* ==========================================
+   CHIUSURE STRAORDINARIE
+   ========================================== */
+
+.settings-closure-form {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 20px;
+}
+
+.settings-closure-form input[type="date"] {
+    min-width: 0;
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.settings-closure-form input[type="date"]:focus {
+    outline: none;
+    border-color: var(--primary-dark);
+    box-shadow: 0 0 0 3px rgba(212, 154, 168, 0.15);
+}
+
+#settings-add-closure {
+    min-height: 42px;
+    padding: 0 18px;
+    border: 1px solid var(--primary-dark);
+    border-radius: 9px;
+    background: var(--primary-dark);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+#settings-add-closure:hover {
+    background: var(--primary);
+    transform: translateY(-1px);
+}
+
+.settings-closure-list {
+    padding: 0 20px 18px;
+}
+
+.settings-closure-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.settings-closure-item + .settings-closure-item {
+    margin-top: 8px;
+}
+
+.settings-closure-item button {
+    min-height: 32px;
+    padding: 0 13px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: #fbf0f1;
+    color: var(--primary-dark);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.settings-closure-item button:hover {
+    background: #f3dfe4;
+}
+
+@media (max-width: 480px) {
+    .settings-closure-form {
+        flex-wrap: wrap;
+    }
+
+    .settings-closure-form input[type="date"] {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+
+    #settings-add-closure {
+        width: 100%;
+    }
+}
