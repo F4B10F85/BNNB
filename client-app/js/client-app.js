@@ -1061,6 +1061,98 @@ async function startBooking() {
     }
 }
 
+// ============================================
+// AGGIUNTA APPUNTAMENTO AL CALENDARIO
+// ============================================
+
+function downloadAppointmentCalendar() {
+    const service = state.selectedService;
+
+    if (!service || !state.selectedDate || !state.selectedTime) {
+        showToast("Impossibile recuperare i dati dell'appuntamento.");
+        return;
+    }
+
+    // Converte data e orario nel formato richiesto dal calendario.
+    const date = state.selectedDate.replaceAll("-", "");
+    const time = state.selectedTime.replace(":", "");
+
+    // Calcola l'orario di fine usando la durata del servizio.
+    const startMinutes =
+        Number(state.selectedTime.split(":")[0]) * 60 +
+        Number(state.selectedTime.split(":")[1]);
+
+    const endMinutes = startMinutes + Number(service.duration);
+
+    const endHours = Math.floor(endMinutes / 60);
+    const endMins = endMinutes % 60;
+
+    const endDate = new Date(
+        `${state.selectedDate}T00:00:00`
+    );
+
+    endDate.setDate(endDate.getDate() + Math.floor(endHours / 24));
+
+    const endDateString = [
+        endDate.getFullYear(),
+        String(endDate.getMonth() + 1).padStart(2, "0"),
+        String(endDate.getDate()).padStart(2, "0")
+    ].join("");
+
+    const endTime = [
+        String(endHours % 24).padStart(2, "0"),
+        String(endMins).padStart(2, "0")
+    ].join("");
+
+    // Protegge i testi dai caratteri speciali del formato ICS.
+    const escapeICS = value => String(value)
+        .replace(/\\/g, "\\\\")
+        .replace(/;/g, "\\;")
+        .replace(/,/g, "\\,")
+        .replace(/\n/g, "\\n");
+
+    const now = new Date().toISOString()
+        .replace(/[-:]/g, "")
+        .replace(/\.\d{3}/, "");
+
+    const uid = crypto.randomUUID();
+
+    const calendarContent = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//BN Nail & Beauty//Appuntamenti//IT",
+        "CALSCALE:GREGORIAN",
+        "BEGIN:VEVENT",
+        `UID:${uid}@bnnailbeauty`,
+        `DTSTAMP:${now}`,
+        `DTSTART;TZID=Europe/Rome:${date}T${time}00`,
+        `DTEND;TZID=Europe/Rome:${endDateString}T${endTime}00`,
+        `SUMMARY:${escapeICS("BN Nail & Beauty - " + service.name)}`,
+        `DESCRIPTION:${escapeICS("Appuntamento per " + service.name + ". Durata: " + service.duration + " minuti.")}`,
+        "END:VEVENT",
+        "END:VCALENDAR"
+    ].join("\r\n");
+
+    const blob = new Blob(
+        [calendarContent],
+        { type: "text/calendar;charset=utf-8" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "appuntamento-bn-nail-beauty.ics";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => {
+        URL.revokeObjectURL(url);
+    }, 1000);
+}
+
 
 // ======================================================
 // RIEPILOGO E CONFERMA
@@ -1132,6 +1224,10 @@ $("#confirm-booking")?.addEventListener("click", async event => {
     } finally {
         button.disabled = false;
     }
+});
+
+$("#add-to-calendar")?.addEventListener("click", () => {
+    downloadAppointmentCalendar();
 });
 
 
