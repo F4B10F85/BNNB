@@ -416,8 +416,11 @@ button,input{font:inherit}button{cursor:pointer}
 .button-google-calendar,
 .button-download-calendar,
 .button-return {
-    width: 100%;
+    width: 85%;
+    max-width: 360px;
     border-radius: 12px;
+    margin: 0 auto 12px;
+    display: flex;
 }
 
 .button-google-calendar {
