@@ -811,12 +811,9 @@ async function loadDates() {
     const today = new Date();
     const dates = [];
 
-    // Recupera le chiusure straordinarie dei prossimi 20 giorni.
     const startDate = getLocalDateString(today);
-
     const endDateObject = new Date(today);
     endDateObject.setDate(today.getDate() + 19);
-
     const endDate = getLocalDateString(endDateObject);
 
     const { data: closures, error } = await supabase.rpc(
@@ -843,26 +840,8 @@ async function loadDates() {
         date.setDate(today.getDate() + i);
 
         const dateString = getLocalDateString(date);
-        const dayOfWeek = date.getDay();
 
-        // Esclude le chiusure straordinarie.
         if (closedDates.has(dateString)) continue;
-
-        // Esclude i giorni di chiusura ordinaria.
-        const { data: schedule, error: scheduleError } = await supabase
-            .from("business_schedules")
-            .select("is_open")
-            .eq("day_of_week", dayOfWeek)
-            .maybeSingle();
-
-        if (scheduleError) {
-            console.error("Errore caricamento orari:", scheduleError);
-            container.innerHTML =
-                '<p class="empty-message">Impossibile caricare le disponibilità.</p>';
-            return;
-        }
-
-        if (!schedule?.is_open) continue;
 
         dates.push(date);
     }
