@@ -1065,6 +1065,48 @@ async function startBooking() {
 // AGGIUNTA APPUNTAMENTO AL CALENDARIO
 // ============================================
 
+function addToGoogleCalendar() {
+    const service = state.selectedService;
+    const date = state.selectedDate;
+    const time = state.selectedTime;
+
+    if (!service || !date || !time) {
+        console.error("Dati appuntamento non disponibili.");
+        return;
+    }
+
+    // Calcola l'orario di fine appuntamento.
+    const [year, month, day] = date.split("-").map(Number);
+    const [hours, minutes] = time.split(":").map(Number);
+
+    const start = new Date(Date.UTC(year, month - 1, day, hours, minutes));
+    const end = new Date(start.getTime() + service.duration * 60000);
+
+    // Formatta la data per Google Calendar.
+    function formatGoogleDate(value) {
+        return value.getUTCFullYear() +
+            String(value.getUTCMonth() + 1).padStart(2, "0") +
+            String(value.getUTCDate()).padStart(2, "0") +
+            "T" +
+            String(value.getUTCHours()).padStart(2, "0") +
+            String(value.getUTCMinutes()).padStart(2, "0") +
+            "00";
+    }
+
+    const title = `BN Nail & Beauty - ${service.name}`;
+
+    const url = new URL("https://calendar.google.com/calendar/render");
+
+    url.search = new URLSearchParams({
+        action: "TEMPLATE",
+        text: title,
+        dates: `${formatGoogleDate(start)}/${formatGoogleDate(end)}`,
+        details: "Appuntamento presso BN Nail & Beauty",
+        ctz: "Europe/Rome"
+    }).toString();
+
+    window.open(url.toString(), "_blank");
+}
 
 async function downloadAppointmentCalendar() {
     const service = state.selectedService;
@@ -1184,8 +1226,6 @@ async function downloadAppointmentCalendar() {
     }, 1000);
 }
 
-
-
 // ======================================================
 // RIEPILOGO E CONFERMA
 // ======================================================
@@ -1258,7 +1298,11 @@ $("#confirm-booking")?.addEventListener("click", async event => {
     }
 });
 
-$("#add-to-calendar")?.addEventListener("click", () => {
+$("#add-to-google-calendar")?.addEventListener("click", () => {
+    addToGoogleCalendar();
+});
+
+$("#download-calendar")?.addEventListener("click", () => {
     downloadAppointmentCalendar();
 });
 
