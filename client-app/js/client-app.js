@@ -816,16 +816,26 @@ async function loadDates() {
     endDateObject.setDate(today.getDate() + 19);
     const endDate = getLocalDateString(endDateObject);
 
-    const { data: closures, error } = await supabase.rpc(
-        "get_business_closures",
-        {
+    // Carica le chiusure straordinarie
+    const { data: closures, error: closuresError } =
+        await supabase.rpc("get_business_closures", {
             p_start_date: startDate,
             p_end_date: endDate
-        }
-    );
+        });
 
-    if (error) {
-        console.error("Errore caricamento chiusure:", error);
+    if (closuresError) {
+        console.error("Errore caricamento chiusure:", closuresError);
+        container.innerHTML =
+            '<p class="empty-message">Impossibile caricare le disponibilità.</p>';
+        return;
+    }
+
+    // Carica i giorni di apertura ordinaria
+    const { data: businessDays, error: businessDaysError } =
+        await supabase.rpc("get_business_open_days");
+
+    if (businessDaysError) {
+        console.error("Errore caricamento giorni di apertura:", businessDaysError);
         container.innerHTML =
             '<p class="empty-message">Impossibile caricare le disponibilità.</p>';
         return;
@@ -835,28 +845,53 @@ async function loadDates() {
         (closures ?? []).map(item => item.closure_date)
     );
 
+    const openDays = new Set(
+        (businessDays ?? [])
+            .filter(item => item.is_open)
+            .map(item => item.day_of_week)
+    );
+
+    // Genera tutti i 20 giorni, senza nasconderne nessuno
     for (let i = 0; i < 20; i++) {
         const date = new Date(today);
         date.setDate(today.getDate() + i);
 
         const dateString = getLocalDateString(date);
+        const dayOfWeek = date.getDay();
 
-        if (closedDates.has(dateString)) continue;
+        const isOrdinaryClosure = !openDays.has(dayOfWeek);
+        const isExtraordinaryClosure = closedDates.has(dateString);
 
-        dates.push(date);
+        dates.push({
+            date,
+            dateString,
+            isOrdinaryClosure,
+            isExtraordinaryClosure
+        });
     }
 
-    container.innerHTML = dates.map(date => {
-        const dateString = getLocalDateString(date);
+    // Visualizza il calendario
+    container.innerHTML = dates.map(item => {
+        let classes = "date-option";
+        let disabled = "";
+
+        if (item.isExtraordinaryClosure) {
+            classes += " date-option-extra-closure";
+            disabled = "disabled";
+        } else if (item.isOrdinaryClosure) {
+            classes += " date-option-ordinary-closure";
+            disabled = "disabled";
+        }
 
         return `
             <button type="button"
-                class="date-option"
-                data-date="${dateString}">
-                <strong>${date.toLocaleDateString("it-IT", {
+                class="${classes}"
+                data-date="${item.dateString}"
+                ${disabled}>
+                <strong>${item.date.toLocaleDateString("it-IT", {
                     weekday: "short"
                 })}</strong>
-                <span>${date.toLocaleDateString("it-IT", {
+                <span>${item.date.toLocaleDateString("it-IT", {
                     day: "2-digit",
                     month: "2-digit"
                 })}</span>
@@ -864,7 +899,8 @@ async function loadDates() {
         `;
     }).join("");
 
-    $$(".date-option").forEach(button => {
+    // Attiva il click soltanto sui giorni selezionabili
+    $$(".date-option:not(:disabled)").forEach(button => {
         button.addEventListener("click", () => {
             selectDate(button.dataset.date);
         });

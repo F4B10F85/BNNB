@@ -386,3 +386,28 @@ button,input{font:inherit}button{cursor:pointer}
     color: #b42332;
     font-style: italic;
 }   
+
+/* Giorni di chiusura ordinaria */
+.date-option-ordinary-closure {
+    background-color: #e9e9e9;
+    border-color: #d5d5d5;
+    color: #999999;
+    opacity: 1;
+    cursor: not-allowed;
+}
+
+/* Giorni di chiusura straordinaria */
+.date-option-extra-closure {
+    background-color: #f1e1e6;
+    border-color: #d49aa8;
+    color: #98717e;
+    opacity: 1;
+    cursor: not-allowed;
+}
+
+/* Mantiene i colori anche nello stato disabled */
+.date-option-ordinary-closure:disabled,
+.date-option-extra-closure:disabled {
+    opacity: 1;
+    cursor: not-allowed;
+}
