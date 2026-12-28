@@ -398,7 +398,8 @@ function getFilteredAppointments() {
         if (
             !appointment.date ||
             appointment.date < range.start ||
-            appointment.date > range.end
+            appointment.date > range.end ||
+            appointment.status === "cancelled"
         ) {
             return false;
         }

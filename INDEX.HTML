@@ -1149,24 +1149,44 @@
                             <span class="status-dot"></span>
                             Centro BN Nail & Beauty
                         </div>
+                    
+                        <div class="notification-container">
 
-                        
-                        <button class="notification-button" type="button" aria-label="Notifiche">
-                            <svg xmlns="http://www.w3.org/2000/svg"
-                                width="21"
-                                height="21"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="1.8"
-                                stroke-linecap="round"
-                                stroke-linejoin="round">
-                                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
-                                <path d="M10 21h4"/>
-                            </svg>
+                            <button class="notification-button" type="button" aria-label="Notifiche" aria-expanded="false">
+                                <svg xmlns="http://www.w3.org/2000/svg"
+                                    width="21"
+                                    height="21"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.8"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round">
+                                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+                                    <path d="M10 21h4"/>
+                                </svg>
 
-                            <span class="notification-badge">3</span>
-                        </button>
+                                <span class="notification-badge" hidden>0</span>
+                            </button>
+
+                            <div class="notification-dropdown" hidden>
+
+                                <div class="notification-dropdown-header">
+                                    <strong>Notifiche</strong>
+                                </div>
+
+                                <div class="notification-list">
+                                    <!-- Le notifiche verranno caricate da JavaScript -->
+                                </div>
+
+                                <div class="notification-empty" hidden>
+                                    Nessuna nuova notifica.
+                                </div>
+
+                            </div>
+
+                        </div>
+
 
 
                         

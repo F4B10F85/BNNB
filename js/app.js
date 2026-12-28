@@ -8,14 +8,13 @@ import { initializeClients } from "./modules/clients/clients.js";
 import { initializeServices } from "./modules/services/services.js";
 import { initializeInventory } from "./modules/inventory/inventory.js";
 import { initializeSettings } from "./modules/settings/settings.js";
-import {
-    initializeCalendar,
-    renderCalendar
-} from "./modules/calendar/calendar.js";
+import { initializeCalendar, renderCalendar } from "./modules/calendar/calendar.js";
 import { initializeStatistics } from "./modules/statistics/statistics.js";
 import { initializePurchases } from "./modules/purchases/purchases.js";
 
 import { loadCalendarData } from "./services/calendar-data.js";
+
+import { initializeNotifications } from "./modules/notifications/notifications.js";
 
 // --------------------------------------------------
 // AUTENTICAZIONE
@@ -77,6 +76,8 @@ const statisticsModule = initializeStatistics({
     settingsApi: settingsModule
 });
 
+const notificationsModule = initializeNotifications();
+
 // --------------------------------------------------
 // CARICAMENTO DATI SUPABASE
 // --------------------------------------------------
@@ -114,6 +115,8 @@ window.addEventListener("bn:permissions-loaded", async () => {
         clientsModule.render();
         servicesModule.render();
         renderCalendar();
+
+         await notificationsModule.initialize();
 
         console.log("BN: dati operativi sincronizzati con Supabase.");
 

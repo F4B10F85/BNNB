@@ -147,6 +147,109 @@ textarea:focus-visible {
     z-index: 2;
 }
 
+
+/* ============================================
+   NOTIFICHE
+============================================ */
+
+.notification-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.notification-button {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.notification-badge[hidden],
+.notification-dropdown[hidden],
+.notification-empty[hidden] {
+    display: none !important;
+}
+
+/* MENU A TENDINA */
+
+.notification-dropdown {
+    position: absolute;
+    top: calc(100% + 14px);
+    right: 0;
+    width: 350px;
+    max-width: calc(100vw - 30px);
+    background: #ffffff;
+    border: 1px solid #eee5e7;
+    border-radius: 12px;
+    box-shadow: 0 8px 28px rgba(70, 45, 55, 0.13);
+    z-index: 1000;
+    overflow: hidden;
+}
+
+/* INTESTAZIONE */
+
+.notification-dropdown-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 17px 18px;
+    border-bottom: 1px solid #f1e9eb;
+}
+
+.notification-dropdown-header .notification-count {
+    position: static;
+    display: inline-block;
+    width: auto;
+    height: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text-soft);
+    font-size: 11px;
+    line-height: normal;
+    box-shadow: none;
+}
+
+.notification-dropdown-header strong {
+    font-family: "Ebrima", "Segoe UI", sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.notification-count {
+    font-size: 11px;
+    color: var(--text-soft);
+}
+
+/* ELENCO */
+
+.notification-list {
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+/* NESSUNA NOTIFICA */
+
+.notification-empty {
+    padding: 25px 18px;
+    text-align: center;
+    color: var(--text-soft);
+    font-size: 13px;
+}
+
+/* ADATTAMENTO MOBILE */
+
+@media (max-width: 600px) {
+    .notification-dropdown {
+        width: 320px;
+        max-width: calc(100vw - 24px);
+    }
+}
+
+
 .notification-count {
     position: absolute;
     top: -5px;
@@ -622,3 +725,74 @@ textarea:focus-visible {
     opacity: 0.45;
 }
 
+
+/* ============================================
+   SINGOLE NOTIFICHE
+============================================ */
+
+.notification-item {
+    width: 100%;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 18px;
+    border: 0;
+    border-bottom: 1px solid #f1e9eb;
+    border-radius: 0;
+    background: #ffffff;
+    color: var(--text);
+    font-family: "Ebrima", "Segoe UI", sans-serif;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.notification-item:hover {
+    background: #faf6f7;
+}
+
+.notification-item.unread {
+    background: #fcf5f7;
+}
+
+.notification-item.unread:hover {
+    background: #f8edf0;
+}
+
+.notification-item-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    min-width: 0;
+}
+
+.notification-item-title {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: #A86F83;
+}
+
+.notification-item-summary {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.5;
+}
+
+.notification-item-date {
+    display: block;
+    font-size: 11px;
+    color: var(--text-soft);
+}
+
+.notification-item-status {
+    flex-shrink: 0;
+    font-size: 10px;
+    font-weight: 600;
+    color: #D49AA8;
+    padding-top: 2px;
+}
