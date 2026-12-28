@@ -35,7 +35,7 @@ const messagingSupport = isSupported();
 // REGISTRAZIONE DISPOSITIVO
 // ======================================================
 
-export async function registerPushDevice() {
+export async function registerPushDevice({ requestPermission = true } = {}) {
 
     if (
         !("Notification" in window) ||
@@ -51,7 +51,9 @@ export async function registerPushDevice() {
     const permission =
         Notification.permission === "granted"
             ? "granted"
-            : await Notification.requestPermission();
+            : requestPermission
+                ? await Notification.requestPermission()
+                : Notification.permission;
 
     if (permission !== "granted") {
         return {

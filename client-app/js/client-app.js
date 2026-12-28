@@ -123,6 +123,56 @@ async function loadClientProfile(user) {
     state.user = user;
     state.client = data;
 
+    // Ripristina automaticamente le notifiche se il consenso è già attivo.
+    if (
+        "Notification" in window &&
+        Notification.permission === "granted"
+    ) {
+        try {
+            const result = await registerPushDevice({
+                requestPermission: false
+            });
+
+            if (result.installationId) {
+                const now = new Date().toISOString();
+
+                const { error: pushError } = await supabase
+                    .from("client_push_devices")
+                    .upsert(
+                        {
+                            user_id: user.id,
+                            installation_id: result.installationId,
+                            platform: /android/i.test(navigator.userAgent)
+                                ? "android"
+                                : "web",
+                            is_enabled: true,
+                            updated_at: now,
+                            last_seen_at: now
+                        },
+                        {
+                            onConflict: "installation_id"
+                        }
+                    );
+
+                if (pushError) throw pushError;
+
+                const notificationStatus = $("#notification-status");
+                const notificationButton = $("#enable-notifications");
+
+                if (notificationStatus) {
+                    notificationStatus.textContent =
+                        "Notifiche attivate su questo dispositivo.";
+                }
+
+                if (notificationButton) {
+                    notificationButton.textContent = "NOTIFICHE ATTIVE";
+                }
+            }
+        } catch (error) {
+            console.error("Ripristino notifiche:", error);
+        }
+    }
+
     return data;
 }
 
