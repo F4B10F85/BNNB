@@ -1155,6 +1155,27 @@ $("#to-date")?.addEventListener("click", async () => {
 $$("[data-back]").forEach(button => {
     button.addEventListener("click", () => {
         const previousStep = Number(button.dataset.back);
+
+        // Tornando alla scelta del servizio, azzera data e orario.
+        if (previousStep === 1) {
+            state.selectedDate = null;
+            state.selectedTime = null;
+
+            // Rimuove le evidenziazioni precedenti.
+            $$(".date-option").forEach(option => {
+                option.classList.remove("selected");
+            });
+
+            $$(".slot-option").forEach(option => {
+                option.classList.remove("selected");
+            });
+
+            // Disabilita il passaggio al riepilogo.
+            if ($("#to-summary")) {
+                $("#to-summary").disabled = true;
+            }
+        }
+
         showBookingStep(previousStep);
     });
 });
