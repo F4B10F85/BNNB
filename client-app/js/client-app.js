@@ -13,6 +13,8 @@ import {
 
 import { supabase } from "./supabase.js";
 
+import { registerPushDevice } from "./firebase.js";
+
 // ======================================================
 // STATO PWA
 // ======================================================
@@ -571,6 +573,78 @@ function renderProfile() {
     });
 }
 
+// ======================================================
+// NOTIFICHE PUSH
+// ======================================================
+
+$("#enable-notifications")?.addEventListener("click", async event => {
+    const button = event.currentTarget;
+    const status = $("#notification-status");
+
+    button.disabled = true;
+
+    try {
+        if (!state.user?.id) {
+            throw new Error("Sessione cliente non disponibile.");
+        }
+
+        // Registra il dispositivo su Firebase.
+        const result = await registerPushDevice();
+
+        if (result.permission !== "granted") {
+            if (status) {
+                status.textContent =
+                    "Notifiche non autorizzate. Puoi abilitarle dalle impostazioni del browser.";
+            }
+            return;
+        }
+
+        if (!result.installationId) {
+            throw new Error(
+                "Firebase non ha restituito l'identificativo del dispositivo."
+            );
+        }
+
+        // Salva il dispositivo associandolo all'account autenticato.
+        const { error } = await supabase
+            .from("client_push_devices")
+            .upsert(
+                {
+                    user_id: state.user.id,
+                    installation_id: result.installationId,
+                    platform: /android/i.test(navigator.userAgent)
+                        ? "android"
+                        : "web",
+                    is_enabled: true,
+                    updated_at: new Date().toISOString(),
+                    last_seen_at: new Date().toISOString()
+                },
+                {
+                    onConflict: "installation_id"
+                }
+            );
+
+        if (error) throw error;
+
+        if (status) {
+            status.textContent =
+                "Notifiche attivate su questo dispositivo.";
+        }
+
+        button.textContent = "NOTIFICHE ATTIVE";
+
+    } catch (error) {
+        console.error("Attivazione notifiche:", error);
+
+        if (status) {
+            status.textContent =
+                error.message || "Impossibile attivare le notifiche.";
+        }
+
+    } finally {
+        button.disabled = false;
+    }
+});
 
 // ======================================================
 // APPUNTAMENTI CLIENTE
